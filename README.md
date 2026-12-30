@@ -117,6 +117,17 @@ make wasm-serve
 #    http://localhost:8080/?argv=-node-id 10 -mem high -world-type members
 ```
 
+Every release from `v1.1.0` on also has this build as a container image. It serves the page
+and passes everything else on to a goscape server, whose address it is given:
+
+```bash
+docker run --rm -p 8088:8080 ghcr.io/goscape/goscape-client-web:rev291 \
+  -backend=http://<address of the server>:8080
+```
+
+With a server around it, and nothing to build or configure, it is in goscape's
+[Docker Compose setup](https://github.com/goscape/goscape/blob/main/compose/README.md).
+
 Notes on the browser build:
 - The server **host/scheme are auto-derived** from the page origin (`ws://` over
   HTTP, `wss://` over HTTPS), so — unlike the desktop build — you do **not** pass
