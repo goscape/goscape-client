@@ -673,8 +673,8 @@ Collected from the `DEVIATION` comments in each branch's Go code and from the
 commit messages. "Marked" means the site carries a `DEVIATION` comment
 (`grep -rn DEVIATION pkg` on the branch); the others are recorded in a commit
 message or a doc comment only. Do not "fix" these back without reading the
-reason. `rev-289` is cut from `rev-274` and has every difference the table
-gives for 274.
+reason. `rev-289` is cut from `rev-274`, and `rev-291` from `rev-289`: both have
+every difference the table gives for 274.
 
 | Difference | Reason | Branches |
 |---|---|---|
@@ -829,3 +829,15 @@ the ::lag console dump", every branch but rev-225).
   Read in the Java and not run: the slide chat effect
   (`TestEntityOverlaysSlideChat`) and the team colour on the minimap. A scripted
   session against goscape's `rev-289` (`cmd/smoke`) passes every step.
+- **rev-291**, cut from `rev-289` ("feat!: revision 291 (Client-Java 5f3450ab)").
+  The harnesses call the 291 source, whose names and parameters differ from the
+  289 one; what they print does not:
+    - the generated 2D, font, model, collision and scene cases and the follow-up
+      harnesses give, byte for byte, what they gave with the 289 classes;
+    - every map square of the 291 cache (542 squares, 722 builds, 2,166 frames),
+      every icon (4,205 objs) and every config-built model come out identical;
+    - what is new in 291 has a harness of its own, `Rev291` (124 cases): locs and
+      npcs that show as another one by a varbit or a varp, in the scene, the menu,
+      "Examine", on the minimap and as a talking head.
+
+  A scripted session against goscape's `rev-291` (`cmd/smoke`) passes every step.

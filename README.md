@@ -1,6 +1,6 @@
 # goscape-client
 
-A Go port of the **RuneScape 2** client (client revisions 225–289), translated
+A Go port of the **RuneScape 2** client (client revisions 225–291), translated
 from the original Java client. The goal is a faithful, line-by-line
 reimplementation of the original game logic in idiomatic Go, runnable natively
 (desktop, via GLFW + OpenGL) and in the browser (WebAssembly + WebGL).
@@ -25,9 +25,10 @@ each targeting a specific RS2 client revision:
 | `rev-245.2`  | 245.2           |                                |
 | `rev-254`    | 254             |                                |
 | `rev-274`    | 274             |                                |
-| `rev-289`    | 289             | **Latest — start here**        |
+| `rev-289`    | 289             |                                |
+| `rev-291`    | 291             | **Latest — start here**        |
 
-Pick a revision branch to build and run; `rev-289` is the most recent.
+Pick a revision branch to build and run; `rev-291` is the most recent.
 
 ## Requirements
 
@@ -54,7 +55,7 @@ Pick a revision branch to build and run; `rev-289` is the most recent.
 ```bash
 git clone https://github.com/zsrv/goscape-client.git
 cd goscape-client
-git switch rev-289          # choose a revision branch
+git switch rev-291          # choose a revision branch
 
 go build ./...              # compile
 
@@ -103,7 +104,7 @@ Game data and the WebSocket server are served from the **same origin** as the
 page; the client derives its server target from `window.location` automatically.
 
 ```bash
-git switch rev-289
+git switch rev-291
 
 # 1. Build the wasm bundle into build/web/ (plain `go build`, no extra tooling).
 make wasm

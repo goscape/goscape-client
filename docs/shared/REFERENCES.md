@@ -208,6 +208,35 @@ tree. Client-Java `274` has been quiet since 2026-03-20.)
 > **How it was checked:** the `tools/javaref` harnesses run against the 289
 > classes, and `tools/iconref` against Client-TS `289`. See `PORTING.md` §8.
 
+## rev-291 — Go branch `rev-291`
+
+| Repo | Role | URL | Branch | Pinned commit |
+|---|---|---|---|---|
+| Client-Java | **primary** — authoritative translation source; every Go change maps to a Java function | https://github.com/LostCityRS/Client-Java | `291` | `5f3450abc438eecf1f6ad4ffb1afbf20ce07365f` |
+| Client-TS | secondary translation cross-check, and the source of the icon references (`tools/iconref`) | https://github.com/LostCityRS/Client-TS | `291` | `635441bd2e2463356b00b080e3d579faccd97941` |
+| Engine-TS | engine reference (TypeScript); the cache the tests run over is the one it packs | https://github.com/LostCityRS/Engine-TS | `291` | `4da090dee43e92c4b64ee9f36f864456228381b6` |
+| Content | game content reference | https://github.com/LostCityRS/Content | `291` | `53addb8621847fc68172a150aa5b2266c1f78f04` |
+
+(Commits captured 2026-12-29. Go branch `rev-291` is cut from `rev-289` @
+`0c3283d`.)
+
+> **Lineage note — a cleaned-up deob, disjoint history (fifth occurrence).**
+> Client-Java `291` is one commit. Its fields and methods have names again,
+> parameters that did nothing are gone, and constants that 289 had folded into the
+> callee are arguments again, so its diff against `289` (~22.5k(+)/20.2k(−) lines)
+> is noise. The `@ObfuscatedName` of a class, field or method is the same in both
+> and says what became of it. Client-TS `291` continues Client-TS `289` in two
+> commits, so `git -C Client-TS diff 5368ee96..635441bd -- src` (6 files) says
+> where to look; each place was then read in the Java.
+>
+> **What not to take from the 291 Java:** `ClientLocAnim.getTempModel` still reads
+> a frame of the animation it has just set to null (see 289). The names of
+> `Ground`'s minimap underlay and overlay are the wrong way round.
+>
+> **No packet changed**: numbers and sizes are those of 289 on both sides.
+>
+> **How it was checked:** see `PORTING.md` §8.
+
 ## Future revisions
 
 When porting revision *N*:

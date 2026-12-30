@@ -21,6 +21,7 @@ The revision number, then the semantic version. The workflow trigger is
 | `rev-254`   | `rev254-v1.0.0`   |
 | `rev-274`   | `rev274-v1.2.0`   |
 | `rev-289`   | `rev289-v1.0.0`   |
+| `rev-291`   | `rev291-v1.0.0`   |
 
 Notes:
 - The rev part has **no hyphen** after `rev` (`rev225`, not the branch's
