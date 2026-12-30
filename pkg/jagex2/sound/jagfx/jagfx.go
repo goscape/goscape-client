@@ -8,10 +8,11 @@ import (
 var (
 	// Java: synth (JagFX.java:10 @32f3062) — was tracks in ≤254; Go keeps
 	// the descriptive 254-era name.
-	Tracks []*JagFX = make([]*JagFX, 1000)
+	// 291 makes room for 5000 sounds; it was 1000.
+	Tracks []*JagFX = make([]*JagFX, 5000)
 	// Java: delays (JagFX.java:13 @32f3062) — 274 reverts 245.2/254's delay
 	// back to 244's delays; Go keeps the singular.
-	Delay      []int = make([]int, 1000)
+	Delay      []int = make([]int, 5000)
 	WaveBytes  []byte
 	WaveBuffer *io.Packet
 )

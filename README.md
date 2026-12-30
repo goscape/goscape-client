@@ -1,6 +1,6 @@
-# goscape-client — rev-289
+# goscape-client — rev-291
 
-The Go port of the **RuneScape 2** client, revision 289. This branch holds
+The Go port of the **RuneScape 2** client, revision 291. This branch holds
 the runnable client code.
 
 For the project overview, requirements, full build & run instructions (including

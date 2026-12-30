@@ -48,9 +48,9 @@ func TestGetIfVar(t *testing.T) {
 	c.SceneBaseTileX = 3200
 	c.SceneBaseTileZ = 3400
 
-	// Sum of enabled slot indices: 0..17 plus 20 (SkillUsed holes at
-	// 18, 19, 21-24) = 153 + 20.
-	const statTotal = 153 + 20
+	// Sum of enabled slot indices: 0..18 plus 20 (SkillUsed holes at 19 and
+	// 21-24) = 171 + 20. Slot 18, slayer, counts since 291.
+	const statTotal = 171 + 20
 
 	tests := []struct {
 		name   string

@@ -28,7 +28,8 @@ var rev289Say = regexp.MustCompile(`^(\w+) \[(.*)\]$`)
 
 // TestRev289JavaRef replays testdata/javaref_rev289.txt: what 289 changed in
 // the client, recorded by RUNNING the reference Client
-// (tools/javaref/followup/Rev289.java @6834c72, which describes the lines).
+// (tools/javaref/followup/Rev289.java, which describes the lines; the classes of
+// 6834c72, and later those of 291, 5f3450a, gave the same output).
 // The text a player reads of what they typed, the prefixes for colour and
 // movement in any case and at most one of each, the reach of a SOUND_AREA, the
 // attack option between two players with a team, the ignore list before the
@@ -44,10 +45,10 @@ func TestRev289JavaRef(t *testing.T) {
 	t.Cleanup(func() { LowMemory, CycleLogic4 = prevLowMem, prevLogic })
 	LowMemory = false
 	prevLists, prevObjs, prevObjCount := iftype.List, objtype.Cache, objtype.Count
-	prevLocs, prevVarbits := loctype.Cache, varbittype.List
+	prevLocs, prevVarbits, prevApp := loctype.Cache, varbittype.List, loctype.App
 	t.Cleanup(func() {
 		iftype.List, objtype.Cache, objtype.Count = prevLists, prevObjs, prevObjCount
-		loctype.Cache, varbittype.List = prevLocs, prevVarbits
+		loctype.Cache, varbittype.List, loctype.App = prevLocs, prevVarbits, prevApp
 		model.PickedCount = 0
 	})
 	objtype.Cache = slices.Repeat([]*objtype.ObjType{{Index: 5, Xan2D: 100, Yan2D: 200, Zoom2D: 2000}}, 10)
@@ -75,6 +76,7 @@ func TestRev289JavaRef(t *testing.T) {
 		for i := range loctype.Cache {
 			loctype.Cache[i] = &loctype.LocType{Index: i, Name: fmt.Sprint("Loc ", i)}
 		}
+		loctype.Cache[1].MultiVarp = -1
 		loctype.Cache[1].MultiLoc = []int{2, 3, -1, 4}
 		loctype.Cache[2].Op = []string{"Open", "", "", "", ""}
 		loctype.Cache[4].Op = []string{"", "Close", "", "", "Pick-lock"}
@@ -206,6 +208,7 @@ func TestRev289JavaRef(t *testing.T) {
 			got = strconv.Itoa(p.Team)
 		case "multiloc":
 			multilocs()
+			loctype.App = c
 			const typecode = 0x40000000 + 1<<14 + 21<<7 + 20
 			heights := make([][][]int, 4)
 			for l := range heights {

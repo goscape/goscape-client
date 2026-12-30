@@ -1,6 +1,6 @@
 package client
 
-// 289 server→client opcodes: the 70 values tcpIn and zonePacket dispatch on
+// 291 server→client opcodes, which are those of 289: the 70 values tcpIn and zonePacket dispatch on
 // in Client.java @6834c72, by the messages they carry. 274's messages under
 // new numbers, and SOUND_AREA.
 // Zone opcodes (LOC_*/OBJ_*/MAP_*/SOUND_AREA) share this number space: the

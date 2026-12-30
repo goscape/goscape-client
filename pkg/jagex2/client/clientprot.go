@@ -1,6 +1,6 @@
 package client
 
-// 289 client→server opcodes: the numbers of every p1enc and interactWithLoc
+// 291 client→server opcodes, which are those of 289: the numbers of every p1enc and interactWithLoc
 // call in Client.java @6834c72, 82 messages, by the names of Client-TS 289's
 // ClientProt. The messages are 274's; every number is new but
 // MAP_BUILD_COMPLETE's. Numbers move between revisions, so a value found in

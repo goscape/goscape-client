@@ -2295,7 +2295,12 @@ func (c *Client) GetHeightMapY(arg0, arg1, arg3 int) int {
 }
 
 func (c *Client) AddNPCOptions(arg0 *npctype.NpcType, arg2, arg3, arg4 int) {
-	if c.MenuSize >= 400 {
+	if arg0.MultiNpc != nil {
+		// NEW in 291 (Client.java:6338 @5f3450a): the options of the npc it
+		// shows as, and none while it shows nothing.
+		arg0 = arg0.GetMultiNpc()
+	}
+	if arg0 == nil || c.MenuSize >= 400 {
 		return
 	}
 	var6 := arg0.Name
@@ -3071,7 +3076,14 @@ func (c *Client) MinimapDraw() {
 	}
 	for i := range c.NPCCount {
 		var14 := c.NPCs[c.NPCIDs[i]]
-		if var14 != nil && var14.IsReady() && var14.Type.Minimap {
+		if var14 != nil && var14.IsReady() {
+			npc := var14.Type
+			if npc.MultiNpc != nil { // NEW in 291 (Client.java:4063 @5f3450a)
+				npc = npc.GetMultiNpc()
+			}
+			if npc == nil || !npc.Minimap {
+				continue
+			}
 			var3 = var14.X/32 - c.LocalPlayer.X/32
 			var4 = var14.Z/32 - c.LocalPlayer.Z/32
 			c.MinimapDrawDot(var4, c.ImageMapdot1, var3)
@@ -5455,12 +5467,18 @@ func (c *Client) UseMenuOption(arg1 int) {
 	if var5 == 1714 {
 		var13 = c.NPCs[var6]
 		if var13 != nil {
-			if var13.Type.Desc == nil {
-				var18 = "It's a " + var13.Type.Name + "."
-			} else {
-				var18 = io.Latin1ToUTF8(var13.Type.Desc) // Java: new String(byte[]) — default (Latin-1) charset
+			npc := var13.Type
+			if npc.MultiNpc != nil { // NEW in 291 (Client.java:11579 @5f3450a)
+				npc = npc.GetMultiNpc()
 			}
-			c.AddChat(0, var18, "")
+			if npc != nil {
+				if npc.Desc == nil {
+					var18 = "It's a " + npc.Name + "."
+				} else {
+					var18 = io.Latin1ToUTF8(npc.Desc) // Java: new String(byte[]) — default (Latin-1) charset
+				}
+				c.AddChat(0, var18, "")
+			}
 		}
 	}
 	if var5 == 721 {
@@ -6327,7 +6345,7 @@ func (c *Client) Load() {
 	}
 
 	AlreadyStarted = true
-	entity.App = c // Java: ClientLocAnim.app
+	loctype.App, npctype.App = c, c // Java: LocType.app, NpcType.app
 
 	// Java host allowlist (deob/client.java:5962-5987): the applet set
 	// errorHost (refusing to load) unless getCodeBase().getHost() ended in
@@ -7447,7 +7465,7 @@ func (c *Client) GetJagChecksums() {
 		// counterpart: nothing in this block panics, and Load()'s recover
 		// covers the impossible.
 		//
-		// URL: Java "crc"+rand+"-"+289 (the
+		// URL: Java "crc"+rand+"-"+291 (the
 		// trailing literal is the constant-folded clientversion — Go uses
 		// the named constant, see signlink.ClientVersion).
 		reader, err := c.OpenURL("crc" + strconv.Itoa(int(rand.Float64()*9.9999999e7)) + "-" + strconv.Itoa(signlink.ClientVersion))
@@ -10259,14 +10277,16 @@ func (c *Client) UpdateEntityChats() {
 // local-player world tile X/Z (18/19), inline literal (20); ops 4/10 gain
 // a members gate; op 9's skill total is Stats-table-driven.
 // Varbit reads the bits a varbit names out of its varp. Java has the same
-// lines in getIfVar, addWorldOptions and ClientLocAnim.getTempModel
-// (Client.java:9284-9289 @6834c72).
+// lines in getIfVar, LocType.getMultiLoc and NpcType.getMultiNpc.
 func (c *Client) Varbit(id int) int {
 	varbit := varbittype.List[id]
 	// Java: int >> implicitly masks the shift count to 5 bits (JLS 15.19); Go
 	// does not, so mask explicitly.
 	return (c.Varps[varbit.BaseVar] >> (varbit.StartBit & 0x1F)) & Bitmask[varbit.EndBit-varbit.StartBit]
 }
+
+// Varp is the value of a varp.
+func (c *Client) Varp(id int) int { return c.Varps[id] }
 
 func (c *Client) GetIfVar(arg0 int, arg2 *iftype.IfType) (result int) {
 	if arg2.Scripts == nil || arg0 >= len(arg2.Scripts) {
@@ -10625,13 +10645,11 @@ func (c *Client) AddWorldOptions() {
 			if var7 == 2 && c.Scene.GetInfo(c.CurrentLevel, var5, var6, var4) >= 0 {
 				var9 := loctype.List(var8)
 				if var9.MultiLoc != nil {
-					// NEW in 289 (Client.java:9283-9295 @6834c72): the options
+					// NEW in 289 (Client.java:12003 @5f3450a): the options
 					// of the loc it shows as, and none while it shows nothing.
-					value := c.Varbit(var9.MultiVarbit)
-					if value < 0 || value >= len(var9.MultiLoc) || var9.MultiLoc[value] == -1 {
+					if var9 = var9.GetMultiLoc(); var9 == nil {
 						continue
 					}
-					var9 = loctype.List(var9.MultiLoc[value])
 				}
 				if c.UseMode == 1 {
 					c.MenuOption[c.MenuSize] = "Use " + c.ObjSelectedName + " with @cya@" + var9.Name

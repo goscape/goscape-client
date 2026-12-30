@@ -107,12 +107,10 @@ var (
 
 // ClientVersion is the game revision this client speaks. 245.2 made the
 // Java field final (it was a plain static at 244), so it ports as a const.
-// The main banner prints it; the login handshake bytes stay literals,
-// matching Java (p1(255)+p2(274), Client.java:3586-3587 @32f3062).
-// Java 274's clientversion (signlink.java @32f3062) is a dead uninitialized
-// field — the deob constant-folded the literal into every use site. Go keeps
-// the named constant as an intentional deviation.
-const ClientVersion = 289
+// The main banner prints it, and the login handshake (p1(255), p2(version)) and
+// the address of the checksums carry it. Java writes the number out at those
+// places (Client.java:8538 @5f3450a); Go uses the constant.
+const ClientVersion = 291
 
 type SignLink struct {
 }

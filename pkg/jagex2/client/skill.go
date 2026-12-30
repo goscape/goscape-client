@@ -23,12 +23,12 @@ var SkillNames = []string{
 }
 
 // SkillUsed gates which slots count toward GetIfVar's opcode-9 skill
-// total. Java: Stats.ENABLED (Stats.java:15 @2e62978) — false at 18
-// (slayer), 19 and 21-24 (the "-unused-" slots); 20 (runecraft) counts.
+// total. Java: Skills.used (Skills.java @5f3450a) — false at 19 and 21-24
+// (the "-unused-" slots); 18 (slayer) counts since 291.
 var SkillUsed = []bool{
 	true, true, true, true, true, true,
 	true, true, true, true, true, true,
 	true, true, true, true, true, true,
-	false, false, true, false, false, false,
+	true, false, true, false, false, false,
 	false,
 }

@@ -28,17 +28,6 @@ type ClientLocAnim struct {
 	Seq         *seqtype.SeqType
 	SeqFrame    int
 	SeqCycle    int
-	// NEW in 289: the loc's own MultiVarbit and MultiLoc (loctype.LocType).
-	MultiVarbit int
-	MultiLoc    []int
-}
-
-// App is the client whose variables decide which loc a multiloc shows.
-// Client.Load sets it. Java 289: static ClientLocAnim.app
-// (ClientLocAnim.java:32 @6834c72), the Client itself; the interface stands in
-// for it because the client package imports this one.
-var App interface {
-	Varbit(id int) int
 }
 
 // NewClientLocAnim is a loc with animation seq, or -1 for none (289: a
@@ -72,20 +61,17 @@ func NewClientLocAnim(heightmapNW, heightmapNE, heightmapSW, shape, angle int, r
 			e.SeqCycle -= int(rand.Float64() * float64(e.Seq.GetDelay(e.SeqFrame)))
 		}
 	}
-	loc := loctype.List(index)
-	e.MultiVarbit = loc.MultiVarbit
-	e.MultiLoc = loc.MultiLoc
 	return e
 }
 
 // GetTempModel advances the animation against Client.loopCycle and returns
 // the current-frame model. Java: ClientLocAnim.getTempModel @2e62978 (was
-// getModel in ≤245.2). A multiloc returns the model of the loc its varbit
-// names now, or nil when it names none (289).
+// getModel in ≤245.2). A multiloc returns the model of the loc it shows as
+// now, or nil when that is none (289).
 //
-// When an animation has just ended, the 289 deobfuscation goes on to read the
-// frame of the animation it has set to null (ClientLocAnim.java:97-98
-// @6834c72). 274 and the TypeScript client of 289 draw the loc without a
+// When an animation has just ended, the 289 and 291 deobfuscations go on to
+// read the frame of the animation they have set to null (ClientLocAnim.java
+// @5f3450a). 274 and the TypeScript client of 291 draw the loc without a
 // frame, and so does this.
 func (e *ClientLocAnim) GetTempModel() *model.Model {
 	if e.Seq != nil {
@@ -118,14 +104,12 @@ func (e *ClientLocAnim) GetTempModel() *model.Model {
 		transformId = e.Seq.Frames[e.SeqFrame]
 	}
 
-	index := e.Index
-	if e.MultiLoc != nil {
-		value := App.Varbit(e.MultiVarbit)
-		if value < 0 || value >= len(e.MultiLoc) || e.MultiLoc[value] == -1 {
+	loc := loctype.List(e.Index)
+	if loc.MultiLoc != nil {
+		if loc = loc.GetMultiLoc(); loc == nil {
 			return nil
 		}
-		index = e.MultiLoc[value]
 	}
 
-	return loctype.List(index).GetModel(e.Shape, e.Angle, e.HeightmapSW, e.HeightmapSE, e.HeightmapNE, e.HeightmapNW, transformId)
+	return loc.GetModel(e.Shape, e.Angle, e.HeightmapSW, e.HeightmapSE, e.HeightmapNE, e.HeightmapNW, transformId)
 }

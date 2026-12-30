@@ -61,6 +61,20 @@ type NpcType struct {
 	TurnSpeed int
 	Ambient   int
 	Contrast  int
+	// NEW in 291, opcode 106: an npc that shows as another one, chosen by the
+	// value of the varbit MultiVarbit or, where that is -1, of the varp
+	// MultiVarp. MultiNpc[v] is the npc id for value v, -1 for none; a value
+	// past the end shows nothing either. nil MultiNpc: an ordinary npc.
+	MultiVarbit int
+	MultiVarp   int
+	MultiNpc    []int
+}
+
+// App is the client whose variables decide which npc a multinpc shows.
+// Client.Load sets it. Java 291: static NpcType.app; see loctype.App.
+var App interface {
+	Varbit(id int) int
+	Varp(id int) int
 }
 
 func NewNpcType() *NpcType {
@@ -83,6 +97,9 @@ func NewNpcType() *NpcType {
 		HeadIcon: -1,
 		// Java: turnspeed = 32 (NpcType.java:98 @2e62978) — new at 254.
 		TurnSpeed: 32,
+		// Java: multivarbit = -1, multivarp = -1 — new at 291.
+		MultiVarbit: -1,
+		MultiVarp:   -1,
 	}
 }
 
@@ -206,8 +223,40 @@ func (t *NpcType) Decode(arg1 *io.Packet) {
 		case 103:
 			// Java: NpcType.java:236-237 @2e62978 — new at 254.
 			t.TurnSpeed = arg1.G2()
+		case 106:
+			// Java: NpcType.decode @5f3450a — new at 291.
+			t.MultiVarbit = arg1.G2()
+			if t.MultiVarbit == 0xFFFF {
+				t.MultiVarbit = -1
+			}
+			t.MultiVarp = arg1.G2()
+			if t.MultiVarp == 0xFFFF {
+				t.MultiVarp = -1
+			}
+			t.MultiNpc = make([]int, arg1.G1()+1)
+			for i := range t.MultiNpc {
+				t.MultiNpc[i] = arg1.G2()
+				if t.MultiNpc[i] == 0xFFFF {
+					t.MultiNpc[i] = -1
+				}
+			}
 		}
 	}
+}
+
+// GetMultiNpc is the npc a multinpc shows as now, or nil while it shows as
+// none. Java: getMultiNpc (NpcType.java @5f3450a), new in 291.
+func (t *NpcType) GetMultiNpc() *NpcType {
+	value := -1
+	if t.MultiVarbit != -1 {
+		value = App.Varbit(t.MultiVarbit)
+	} else if t.MultiVarp != -1 {
+		value = App.Varp(t.MultiVarp)
+	}
+	if value < 0 || value >= len(t.MultiNpc) || t.MultiNpc[value] == -1 {
+		return nil
+	}
+	return List(t.MultiNpc[value])
 }
 
 // GetTempModel builds the animated NPC model into target (the caller-owned
@@ -218,7 +267,16 @@ func (t *NpcType) Decode(arg1 *io.Packet) {
 // secondaryFrame, walkmerge[]) (NpcType.java:230 @32f3062) — the order this
 // Go port already used; 254 declared (primaryFrame, walkmerge[],
 // secondaryFrame) (NpcType.java:228 @2e62978; was getModel at 245.2).
+// A multinpc gives the model of the npc it shows as now, or nil when that is
+// none (291).
 func (t *NpcType) GetTempModel(target *model.Model, arg0 int, arg1 int, arg2 []int) *model.Model {
+	if t.MultiNpc != nil {
+		multi := t.GetMultiNpc()
+		if multi == nil {
+			return nil
+		}
+		return multi.GetTempModel(target, arg0, arg1, arg2)
+	}
 	var5 := ModelCache.Find(t.Index)
 	if var5 == nil {
 		// Java: NpcType.getModel precheck — loop calls Model.request on every
@@ -283,7 +341,15 @@ func (t *NpcType) GetTempModel(target *model.Model, arg0 int, arg1 int, arg2 []i
 
 // GetHead builds the chathead model.
 // Java: getHead (NpcType.java:288-307 @2e62978; was getHeadModel at 245.2).
+// A multinpc gives the head of the npc it shows as now (291).
 func (t *NpcType) GetHead() *model.Model {
+	if t.MultiNpc != nil {
+		multi := t.GetMultiNpc()
+		if multi == nil {
+			return nil
+		}
+		return multi.GetHead()
+	}
 	if t.Heads == nil {
 		return nil
 	}

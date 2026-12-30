@@ -82,12 +82,22 @@ type LocType struct {
 	// Java: breakroutefinding (LocType.java:134 @176a85f) — new at 245.2
 	BreakRouteFinding bool
 	Op                []string
-	// NEW in 289 (LocType.java:120,123 @6834c72), opcode 77: a loc that shows
-	// as another one, chosen by the value of varbit MultiVarbit. MultiLoc[v]
-	// is the loc id for value v, -1 for none; a value past the end shows
-	// nothing either. nil MultiLoc: an ordinary loc.
+	// NEW in 289, opcode 77: a loc that shows as another one, chosen by the
+	// value of the varbit MultiVarbit or, since 291 and where that is -1, of
+	// the varp MultiVarp. MultiLoc[v] is the loc id for value v, -1 for none;
+	// a value past the end shows nothing either. nil MultiLoc: an ordinary loc.
 	MultiVarbit int
+	MultiVarp   int
 	MultiLoc    []int
+}
+
+// App is the client whose variables decide which loc a multiloc shows.
+// Client.Load sets it. Java 291: static LocType.app (LocType.java @5f3450a),
+// the Client itself; the interface stands in for it because the client package
+// imports this one.
+var App interface {
+	Varbit(id int) int
+	Varp(id int) int
 }
 
 func NewLocType() *LocType {
@@ -174,6 +184,7 @@ func (loc *LocType) Reset() {
 	loc.BreakRouteFinding = false
 	loc.RaiseObject = -1 // Java: reset (LocType.java:216 @2e62978) — new at 254
 	loc.MultiVarbit = -1
+	loc.MultiVarp = -1
 	loc.MultiLoc = nil
 }
 
@@ -319,6 +330,13 @@ func (loc *LocType) Decode(buf *io.Packet) {
 			loc.RaiseObject = buf.G1()
 		case 77:
 			loc.MultiVarbit = buf.G2()
+			if loc.MultiVarbit == 0xFFFF {
+				loc.MultiVarbit = -1
+			}
+			loc.MultiVarp = buf.G2() // NEW in 291
+			if loc.MultiVarp == 0xFFFF {
+				loc.MultiVarp = -1
+			}
 			loc.MultiLoc = make([]int, buf.G1()+1)
 			for i := range loc.MultiLoc {
 				loc.MultiLoc[i] = buf.G2()
@@ -328,6 +346,22 @@ func (loc *LocType) Decode(buf *io.Packet) {
 			}
 		}
 	}
+}
+
+// GetMultiLoc is the loc a multiloc shows as now, or nil while it shows as
+// none. Java: getMultiLoc (LocType.java @5f3450a), new in 291; before that it
+// was written out where it is used.
+func (loc *LocType) GetMultiLoc() *LocType {
+	value := -1
+	if loc.MultiVarbit != -1 {
+		value = App.Varbit(loc.MultiVarbit)
+	} else if loc.MultiVarp != -1 {
+		value = App.Varp(loc.MultiVarp)
+	}
+	if value < 0 || value >= len(loc.MultiLoc) || loc.MultiLoc[value] == -1 {
+		return nil
+	}
+	return List(loc.MultiLoc[value])
 }
 
 // GetModel returns the fully transformed scene model for the given shape /
