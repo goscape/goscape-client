@@ -1,4 +1,4 @@
-// VENDORED VERBATIM from LostCityRS/Client-TS (branch 289, commit 5368ee96217eedcd37f9ad645826ec24a007dc0d)
+// VENDORED VERBATIM from LostCityRS/Client-TS (branch 291, commit 635441bd2e2463356b00b080e3d579faccd97941)
 // source: src/graphics/Pix8.ts  blobSHA: 225925124b1db5b33cce9ac9170c6b1474c520be
 // Only this provenance header was added; file body is unmodified.
 import Pix2D from '#/graphics/Pix2D.js';

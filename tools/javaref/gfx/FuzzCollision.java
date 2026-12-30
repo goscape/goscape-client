@@ -37,9 +37,9 @@ public class FuzzCollision {
 		z = new Fz(a.length > 2 ? Integer.parseInt(a[2]) : 0x6789123);
 		for (cs = 0; cs < n; cs++) {
 			dead = false;
-			// 289 has the size as a constant: everything happens in one corner of the map
+			// the size was a constant in 289: everything happens in one corner of the map
 			int sz = z.r(8, 20), sx = z.r(8, 20), ox = z.b() ? 0 : 104 - sx, oz = z.b() ? 0 : 104 - sz;
-			emit("new 104 104", () -> { map = new CollisionMap(99, 104, 104); return grid(); });
+			emit("new 104 104", () -> { map = new CollisionMap(104, 104); return grid(); });
 			int nops = z.r(30, 80);
 			for (int k = 0; k < nops; k++) {
 				int op = z.r(0, 13);
@@ -59,7 +59,7 @@ public class FuzzCollision {
 					case 8: emit("remcmap " + zz + " " + flag + " " + x, () -> { map.remCMap(x, zz, flag); return grid(); }); break;
 					case 9: case 10: emit("testwall " + x + " " + angle + " " + x2 + " " + z2 + " " + shape + " " + zz, () -> "" + map.testWall(z2, angle, shape, x2, zz, x)); break;
 					case 11: { int ds = z.r(5, 9); emit("testwdecor " + x2 + " " + z2 + " " + x + " " + ds + " " + angle + " " + zz, () -> "" + map.testWDecor(x2, zz, z2, ds, angle, x)); break; }
-					case 12: emit("testloc " + x2 + " " + w + " " + mask + " " + z2 + " " + zz + " " + x + " " + h, () -> "" + map.testLoc(w, z2, zz, 0, h, x, mask, x2)); break;
+					case 12: emit("testloc " + x2 + " " + w + " " + mask + " " + z2 + " " + zz + " " + x + " " + h, () -> "" + map.testLoc(w, z2, zz, h, x, mask, x2)); break;
 					default: if (z.r(0, 9) == 0) emit("reset", () -> { map.reset(); return grid(); });
 				}
 			}

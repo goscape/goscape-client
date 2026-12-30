@@ -30,7 +30,7 @@ public class ProjRun {
 		for (int c = 0; c < cases; c++) {
 			int srcX = rnd(13312), srcZ = rnd(13312), h1 = -rnd(2000), h2 = rnd(200), startpos = rnd(256), angle = rnd(64);
 			int t1 = 1000 + rnd(50), t2 = t1 + 5 + rnd(60);
-			ClientProj p = new ClientProj(startpos, h1, t1, 0, srcX, 0, 0, srcZ, t2, angle, false, h2);
+			ClientProj p = new ClientProj(startpos, h1, t1, 0, srcX, 0, 0, srcZ, t2, angle, h2);
 			System.out.println("new " + srcX + " " + startpos + " " + h2 + " " + t2 + " " + angle + " " + t1 + " 0 " + h1 + " 0 " + srcZ);
 			int dstX = rnd(13312), dstZ = rnd(13312), dstY = -rnd(2000);
 			int cycle = t1;

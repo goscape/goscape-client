@@ -1,4 +1,4 @@
-// VENDORED VERBATIM from LostCityRS/Client-TS (branch 289, commit 5368ee96217eedcd37f9ad645826ec24a007dc0d)
+// VENDORED VERBATIM from LostCityRS/Client-TS (branch 291, commit 635441bd2e2463356b00b080e3d579faccd97941)
 // source: src/util/JsUtil.ts  blobSHA: b98cdfcd8e3d3beb20334c0c24e0afa0a38aa777
 // Only this provenance header was added; file body is unmodified.
 export const sleep = async (ms: number): Promise<void> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, ms));

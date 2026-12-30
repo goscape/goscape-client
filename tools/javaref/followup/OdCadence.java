@@ -37,12 +37,12 @@ public class OdCadence {
 
 		// versionlist from the real cache; request files from an empty one.
 		RandomAccessFile dat = new RandomAccessFile(cache + "/main_file_cache.dat", "r");
-		FileStream real0 = new FileStream(dat, 500000, new RandomAccessFile(cache + "/main_file_cache.idx0", "r"), 1, (byte) 4);
-		JagFile versionlist = new JagFile(real0.readFromFile(5), 0);
+		FileStream real0 = new FileStream(dat, 500000, new RandomAccessFile(cache + "/main_file_cache.idx0", "r"), 1);
+		JagFile versionlist = new JagFile(real0.readFromFile(5));
 		File dir = java.nio.file.Files.createTempDirectory("odcadence").toFile();
 		RandomAccessFile edat = new RandomAccessFile(new File(dir, "dat"), "rw");
 		for (int i = 0; i < 5; i++) {
-			FileStream s = new FileStream(edat, 500000, new RandomAccessFile(new File(dir, "idx" + i), "rw"), i + 1, (byte) 4);
+			FileStream s = new FileStream(edat, 500000, new RandomAccessFile(new File(dir, "idx" + i), "rw"), i + 1);
 			if (i > 0 || withCache) streams[i] = s;
 		}
 
@@ -80,11 +80,11 @@ public class OdCadence {
 		log("topPriority=" + od.topPriority + " fileStreams[0]=" + (app.fileStreams[0] != null));
 		od.request(0, 1);
 		log("requested 0,1 remaining=" + od.remaining());
-		int last = od.field845;
+		int last = od.cycle;
 		for (int s = 1; s <= seconds; s++) {
 			Thread.sleep(1000);
-			int c = od.field845;
-			if (s <= 5 || s % 10 == 0) log("passes in the last second: " + (c - last) + " (cycle " + c + ", packetCycle " + od.field842 + ")");
+			int c = od.cycle;
+			if (s <= 5 || s % 10 == 0) log("passes in the last second: " + (c - last) + " (cycle " + c + ", packetCycle " + od.packetCycle + ")");
 			last = c;
 		}
 		od.stop();

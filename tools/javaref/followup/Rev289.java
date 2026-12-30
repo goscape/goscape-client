@@ -26,7 +26,7 @@ import java.net.Socket;
 // without its constructor). One line per case, "<kind> <input> => <result>";
 // texts stand between square brackets.
 //
-//   sanitize [text]        WordPack.method306, the text as the other players
+//   sanitize [text]        WordPack.sanitize, the text as the other players
 //                          will read it
 //   say <staff> [text]     Client.handleInputKey (Client.java:4258 @6834c72)
 //                          with the text typed and Enter in the key queue: the
@@ -93,9 +93,9 @@ public class Rev289 {
 		c.keyQueueWritePos = 1;
 		c.chatInput = text;
 		c.staffmodlevel = staff;
-		c.out = Packet.alloc(-1, 1);
-		c.out.random = new Isaac(new int[4], (byte) -23);
-		c.handleInputKey(-1);
+		c.out = Packet.alloc(1);
+		c.out.random = new Isaac(new int[4]);
+		c.handleInputKey();
 		StringBuilder b = new StringBuilder();
 		for (int i = 0; i < c.out.pos; i++) b.append(String.format("%02x", c.out.data[i] & 0xFF));
 		ClientPlayer p = Client.localPlayer;
@@ -109,13 +109,13 @@ public class Rev289 {
 		put(c, Client.class, "waveDelay", new int[50]);
 		c.waveEnabled = true;
 		Client.lowMem = false;
-		c.field1458 = 40;
-		c.field1459 = 48;
+		c.zoneUpdateX = 40;
+		c.zoneUpdateZ = 48;
 		Client.localPlayer = player(3, 0);
 		Client.localPlayer.routeX[0] = x;
 		Client.localPlayer.routeZ[0] = z;
 		byte[] b = { (byte) coord, (byte) (id >> 8), (byte) id, (byte) info };
-		c.zonePacket(new Packet(b, 15787), 91);
+		c.zonePacket(new Packet(b), 91);
 		System.out.println("sound " + x + " " + z + " " + String.format("%02x%02x%02x%02x", b[0], b[1], b[2], b[3]) + " => " + c.waveCount + " " + c.waveIds[0] + "," + c.waveLoops[0] + "," + c.waveDelay[0]);
 	}
 
@@ -154,7 +154,7 @@ public class Rev289 {
 
 	static Client connected(byte[] frame) throws Exception {
 		Client c = client();
-		put(c, Client.class, "in", Packet.alloc(-1, 1));
+		put(c, Client.class, "in", Packet.alloc(1));
 		put(c, Client.class, "ignoreUserhash", new long[100]);
 		c.ignoreUserhash[0] = 38; // "aa"
 		c.ignoreCount = 1;
@@ -170,7 +170,7 @@ public class Rev289 {
 		Socket far = ss.accept();
 		far.getOutputStream().write(frame);
 		far.getOutputStream().flush();
-		c.stream = new ClientStream(near, 0, c);
+		c.stream = new ClientStream(near, c);
 		while (c.stream.available() < frame.length) Thread.sleep(1);
 		return c;
 	}
@@ -201,7 +201,7 @@ public class Rev289 {
 		System.out.println("packet " + type + " " + hex + " => " + c.chatType[0] + " [" + c.chatUsername[0] + "] [" + c.chatText[0] + "] " + m.model1Type + "," + m.model1Id + "," + m.modelXAn + "," + m.modelYAn + "," + m.modelZoom + " " + h + slots + error);
 	}
 
-	static Packet body() { return new Packet(new byte[5000], 15787); }
+	static Packet body() { return new Packet(new byte[5000]); }
 
 	static void text(String s) throws Exception {
 		Packet p = body();
@@ -216,7 +216,7 @@ public class Rev289 {
 		Packet b = body();
 		b.pjstr(s);
 		b.pos = 0;
-		c.getPlayerPosExtended(8, b, 1, p);
+		c.getPlayerPosDecodeExtended(8, b, 1, p);
 		System.out.println("speak " + own + " [" + s + "] => [" + p.chatMessage + "] " + p.chatColour + " " + p.chatEffect + " " + p.chatTimer + " " + c.chatType[0] + " [" + c.chatText[0] + "]");
 	}
 
@@ -245,7 +245,7 @@ public class Rev289 {
 		put(c, Client.class, "menuParamA", new int[500]);
 		put(c, Client.class, "menuParamB", new int[500]);
 		put(c, Client.class, "menuParamC", new int[500]);
-		World w = new World(104, 4, new int[4][105][105], 104, 1);
+		World w = new World(104, 4, new int[4][105][105], 104);
 		put(c, Client.class, "world", w);
 		put(c, Client.class, "var", new int[] { 0, value });
 		LocType.recent = new LocType[20];
@@ -256,6 +256,7 @@ public class Rev289 {
 			t.name = "Loc " + i;
 		}
 		LocType.recent[1].multivarbit = 0;
+		LocType.app = c;
 		LocType.recent[1].multiloc = new int[] { 2, 3, -1, 4 };
 		LocType.recent[2].op = new String[] { "Open", null, null, null, null };
 		LocType.recent[4].op = new String[] { null, "Close", null, null, "Pick-lock" };
@@ -265,7 +266,7 @@ public class Rev289 {
 		v.endbit = 4;
 		VarbitType.list = new VarbitType[] { v };
 		int typecode = 0x40000000 + (1 << 14) + (21 << 7) + 20;
-		w.setGroundDecor((byte) 10, typecode, 0, 21, 0, new Model(MODEL, 0), 20);
+		w.setGroundDecor((byte) 10, typecode, 0, 21, 0, new Model(0), 20);
 		Model.pickedCount = 1;
 		Model.pickedEntityTypecode[0] = typecode;
 		c.addWorldOptions();
@@ -273,7 +274,6 @@ public class Rev289 {
 		for (int i = 0; i < c.menuNumEntries; i++) b.append(" [" + c.menuAction[i] + " " + c.menuParamA[i] + " " + c.menuParamB[i] + " " + c.menuParamC[i] + " " + c.menuOption[i] + "]");
 		System.out.println("multiloc " + value + " =>" + b);
 	}
-	static final byte MODEL = 91;
 
 	public static void main(String[] a) throws Exception {
 		Field uf = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
@@ -282,13 +282,13 @@ public class Rev289 {
 		WordFilter.fragments = new int[0];
 		WordFilter.badWords = new char[0][];
 		WordFilter.badCombinations = new byte[0][][];
-		WordFilter.field1228 = new char[0][];
-		WordFilter.field1229 = new char[0][];
+		WordFilter.domains = new char[0][];
+		WordFilter.tlds = new char[0][];
 		WordFilter.tldType = new int[0];
 
 		for (String s : new String[] { "hello", "HELLO THERE", "i am. here! you? ok", "a  b", "it's 5% of #3 = {x} ~ `q`", "tab|bar <b> ^", "mail@x.org", "", " lead", "1st. second",
 			"abcdefghijklmnopqrstuvwxyz abcdefghijklmnopqrstuvwxyz abcdefghijklmnopqrstuvwxyz abcdefghijk" })
-			System.out.println("sanitize [" + s + "] => [" + WordPack.method306(s, 0) + "]");
+			System.out.println("sanitize [" + s + "] => [" + WordPack.sanitize(s) + "]");
 
 		for (String s : new String[] { "hi", "WAVE:hi there", "wave2:x", "Shake:x. y", "scroll:x", "SLIDE:x", "red:hi", "GLOW3:hi", "Red:Shake:hi", "slide:glow1:hi", "yellow:red:hi", "wave:wave2:hi",
 			"purple:", "flash2:scroll:HELLO", "red :hi", "it's {me} ~" })

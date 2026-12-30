@@ -4,7 +4,7 @@
 # Compiles the Java reference client and the harnesses in this directory, runs
 # them, and rewrites the javaref_* fixtures under pkg/. See README.md.
 # javaref_maps.txt (the map squares) is only rewritten when a directory with a
-# rev-289 main_file_cache.dat / .idx0-4 is given.
+# rev-291 main_file_cache.dat / .idx0-4 is given.
 set -euo pipefail
 ref=$1
 work=$2

@@ -1,5 +1,5 @@
 // STUB (NOT verbatim) — replaces LostCityRS/Client-TS src/graphics/Jpeg.ts
-// (branch 289, commit 5368ee96217eedcd37f9ad645826ec24a007dc0d).
+// (branch 291, commit 635441bd2e2463356b00b080e3d579faccd97941).
 //
 // The original file is browser-only: it decodes JPEG via
 // `document.createElement('canvas')` + `<img>` + `URL.createObjectURL`. Those

@@ -57,7 +57,7 @@ public class Fuzz2D {
 
 	// an uncompressed archive of raw entries, filled in through JagFile's public fields
 	static JagFile jag(String[] names, byte[][] files) {
-		JagFile j = new JagFile(new byte[] { 0, 0, 2, 0, 0, 2, 0, 0 }, 0);
+		JagFile j = new JagFile(new byte[] { 0, 0, 2, 0, 0, 2, 0, 0 });
 		int total = 0;
 		for (byte[] f : files) total += f.length;
 		j.data = new byte[total];
@@ -214,7 +214,7 @@ public class Fuzz2D {
 				});
 				if (z.b()) {
 					int bot = z.r(h / 2, h + 3), rig = z.r(w / 2, w + 3), lef = z.r(-3, w / 3), top = z.r(-3, h / 3);
-					emit("clip " + bot + " " + rig + " " + lef + " " + top, () -> { Pix2D.setClipping((byte) 8, bot, rig, top, lef); return Pix2D.clipMinX + "," + Pix2D.clipMinY + "," + Pix2D.clipMaxX + "," + Pix2D.clipMaxY + "," + Pix2D.sizeX + "," + Pix2D.maxX + "," + Pix2D.maxY; });
+					emit("clip " + bot + " " + rig + " " + lef + " " + top, () -> { Pix2D.setClipping(bot, rig, top, lef); return Pix2D.clipMinX + "," + Pix2D.clipMinY + "," + Pix2D.clipMaxX + "," + Pix2D.clipMaxY + "," + Pix2D.sizeX + "," + Pix2D.maxX + "," + Pix2D.maxY; });
 				}
 				int ns = z.r(1, 3);
 				byte[][] sp = genSprites(ns, z.r(1, 24), z.r(1, 20), false);
@@ -237,7 +237,7 @@ public class Fuzz2D {
 				int fseed = z.next();
 				boolean wide = z.b();
 				emit("font " + wide + " " + fseed, () -> {
-					font = new PixFont(9, "s", wide, jag(new String[] { "s.dat", "index.dat" }, genFont(fseed)));
+					font = new PixFont("s", wide, jag(new String[] { "s.dat", "index.dat" }, genFont(fseed)));
 					return dfont(font);
 				});
 				int nops = z.r(20, 45);
@@ -259,12 +259,12 @@ public class Fuzz2D {
 						case 10: emit("p8hflip " + s, () -> { p8[s].hflip(); return d8(p8[s]); }); break;
 						case 11: emit("p8vflip " + s, () -> { p8[s].vflip(); return d8(p8[s]); }); break;
 						case 12: { int r = z.r(-40, 40), g = z.r(-40, 40), b = z.r(-40, 40); emit("p8rgb " + s + " " + r + " " + g + " " + b, () -> { p8[s].rgbAdjust(r, g, b); return d8(p8[s]); }); break; }
-						case 13: case 14: emit("p8plot " + s + " " + x + " " + y, () -> { p8[s].plotSprite(y, (byte) 1, x); return frame(); }); break;
+						case 13: case 14: emit("p8plot " + s + " " + x + " " + y, () -> { p8[s].plotSprite(y, x); return frame(); }); break;
 						case 15: { int r = z.r(-40, 40), g = z.r(-40, 40), b = z.r(-40, 40); emit("p32rgb " + s4 + " " + r + " " + g + " " + b, () -> { p32[s4].rgbAdjust(r, g, b); return d32(p32[s4]); }); break; }
 						case 16: emit("p32trim " + s4, () -> { p32[s4].trim(); return d32(p32[s4]); }); break;
 						case 17: emit("p32quick " + s4 + " " + x + " " + y, () -> { p32[s4].quickPlotSprite(x, y); return frame(); }); break;
-						case 18: case 19: emit("p32plot " + s4 + " " + x + " " + y, () -> { p32[s4].plotSprite(y, (byte) 1, x); return frame(); }); break;
-						case 20: case 21: emit("p32trans " + s4 + " " + x + " " + y + " 128", () -> { p32[s4].transPlotSprite(0, y, x); return frame(); }); break;
+						case 18: case 19: emit("p32plot " + s4 + " " + x + " " + y, () -> { p32[s4].plotSprite(y, x); return frame(); }); break;
+						case 20: case 21: emit("p32trans " + s4 + " " + x + " " + y + " 128", () -> { p32[s4].transPlotSprite(128, y, x); return frame(); }); break;
 						case 22: emit("reclip", () -> { Pix2D.resetClipping(); return Pix2D.clipMinX + "," + Pix2D.clipMinY + "," + Pix2D.clipMaxX + "," + Pix2D.clipMaxY + "," + Pix2D.sizeX + "," + Pix2D.maxX + "," + Pix2D.maxY; }); break;
 						case 23: {
 							// the minimap call shape: per-line start and length tables
@@ -278,7 +278,7 @@ public class Fuzz2D {
 						case 24: {
 							int rw = z.r(1, w), rh = z.r(1, h), ax = z.r(0, 24), ay = z.r(0, 24), zoom = z.r(128, 512), rx = z.r(0, w - rw), ry = z.r(0, h - rh);
 							double th = (z.next() & 0xFFFF) / 65536.0 * 6.283185307179586;
-							emit("p32rot " + s4 + " 256 15 15 20 20 " + rx + " " + ry + " " + Double.doubleToLongBits(th), () -> { p32[s4].rotatePlotSprite(th, rx, ry); return frame(); });
+							emit("p32rot " + s4 + " 256 15 15 20 20 " + rx + " " + ry + " " + Double.doubleToLongBits(th), () -> { p32[s4].rotatePlotSprite(15, th, 20, 256, 15, rx, 20, ry); return frame(); });
 							break;
 						}
 						default: {
@@ -286,18 +286,18 @@ public class Fuzz2D {
 							boolean sh = z.b();
 							int sd = z.next(), ph = z.r(0, 200);
 							if (op == 25) emit("fstr " + x + " " + y + " " + col + " " + shex(t), () -> { font.drawString(col, t, x, y); return font.stringWid(t) + "," + font.stringWidTag(t) + "," + frame(); });
-							else if (op == 26) emit("fcentre " + x + " " + y + " " + col + " " + shex(t), () -> { font.centreStringTag(x, t, col, y); return frame(); });
+							else if (op == 26) emit("fcentre " + x + " " + y + " " + col + " " + shex(t), () -> { font.centreString(x, t, col, y); return frame(); });
 							else if (op == 27) {
 								emit("ftag " + x + " " + y + " " + col + " " + sh + " " + shex(t), () -> { font.drawStringTag(col, y, sh, x, t); return font.strikeout + "," + frame(); });
-								emit("fcentretag " + x + " " + y + " " + col + " " + sh + " " + shex(t), () -> { font.centreString(sh, col, x, t, y); return frame(); });
+								emit("fcentretag " + x + " " + y + " " + col + " " + sh + " " + shex(t), () -> { font.centreStringTag(sh, col, x, t, y); return frame(); });
 							}
 							else if (op == 28) {
 								emit("fwave " + x + " " + y + " " + col + " " + ph + " " + shex(t), () -> { font.centreStringWave(x, ph, col, y, t); return frame(); });
 								// new in 289
 								emit("fwave2 " + x + " " + y + " " + col + " " + ph + " " + shex(t), () -> { font.centreStringWave2(col, t, x, y, ph); return frame(); });
-								emit("fwave3 " + x + " " + y + " " + col + " " + ph + " " + ph % 70 + " " + shex(t), () -> { font.centreStringWave3(t, x, ph, y, col, 8, ph % 70); return frame(); });
+								emit("fwave3 " + x + " " + y + " " + col + " " + ph + " " + ph % 70 + " " + shex(t), () -> { font.centreStringWave3(t, x, ph, y, col, ph % 70); return frame(); });
 							}
-							else emit("fanti " + x + " 15 " + col + " true " + sd + " " + shex(t), () -> { font.drawStringAntiMacro(t, col, x, sd); return frame(); });
+							else emit("fanti " + x + " 15 " + col + " true " + sd + " " + shex(t), () -> { font.drawStringAntiMacro(t, true, col, x, sd, 15); return frame(); });
 						}
 					}
 				}
@@ -317,9 +317,9 @@ public class Fuzz2D {
 						JagFile tj = jag(new String[] { "0.dat", "1.dat", "2.dat", "index.dat" }, genTextures(tseed, n128));
 						Pix3D.lowMem = lm;
 						for (int i = 0; i < 50; i++) { Pix3D.textures[i] = null; Pix3D.texPal[i] = null; Pix3D.texAverage[i] = 0; Pix3D.texTrans[i] = false; }
-						Pix3D.unpackTextures(tj, true);
+						Pix3D.unpackTextures(tj);
 						Pix3D.clearTexels();
-						Pix3D.initPool();
+						Pix3D.initPool(20);
 						StringBuilder r = new StringBuilder();
 						r.append(Pix3D.numTextures);
 						for (int i = 0; i < 3; i++) {

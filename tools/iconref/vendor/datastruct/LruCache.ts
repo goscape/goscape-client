@@ -1,4 +1,4 @@
-// VENDORED VERBATIM from LostCityRS/Client-TS (branch 289, commit 5368ee96217eedcd37f9ad645826ec24a007dc0d)
+// VENDORED VERBATIM from LostCityRS/Client-TS (branch 291, commit 635441bd2e2463356b00b080e3d579faccd97941)
 // source: src/datastruct/LruCache.ts  blobSHA: a67f94b12b0fb6ac0a67d47e71ab899a37c2a93b
 // Only this provenance header was added; file body is unmodified.
 import Linkable2 from '#/datastruct/Linkable2.js';

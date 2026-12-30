@@ -7,7 +7,7 @@ import java.util.zip.GZIPInputStream;
 
 // CacheModels <cache dir> <out> [blocks]
 //
-// Builds, from a rev-289 cache, every obj icon (each stack count, outlined and
+// Builds, from a rev-291 cache, every obj icon (each stack count, outlined and
 // cert-link variants) and every model the config classes build — obj (lit /
 // unlit / worn / head), npc (plain, head, animated, with a walk merge), idk,
 // spotanim, loc (all shapes and rotations, hill-skewed, animated), interface
@@ -156,10 +156,10 @@ public class CacheModels {
 		o = new PrintStream(new BufferedOutputStream(new FileOutputStream(a[1])), false, "US-ASCII");
 		blocks = a.length > 2 && a[2].equals("blocks");
 		RandomAccessFile dat = new RandomAccessFile(cache + "/main_file_cache.dat", "r");
-		FileStream fs0 = new FileStream(dat, 500000, new RandomAccessFile(cache + "/main_file_cache.idx0", "r"), 1, (byte) 4);
+		FileStream fs0 = new FileStream(dat, 500000, new RandomAccessFile(cache + "/main_file_cache.idx0", "r"), 1);
 		RandomAccessFile idx1 = new RandomAccessFile(cache + "/main_file_cache.idx1", "r");
-		FileStream fs1 = new FileStream(dat, 500000, idx1, 2, (byte) 4);
-		JagFile config = new JagFile(fs0.readFromFile(2), 0);
+		FileStream fs1 = new FileStream(dat, 500000, idx1, 2);
+		JagFile config = new JagFile(fs0.readFromFile(2));
 		SeqType.init(config);
 		LocType.init(config);
 		ObjType.init(config);
@@ -167,9 +167,9 @@ public class CacheModels {
 		IdkType.init(config);
 		SpotType.init(config);
 		Pix3D.lowMem = false;
-		Pix3D.unpackTextures(new JagFile(fs0.readFromFile(6), 0), true);
+		Pix3D.unpackTextures(new JagFile(fs0.readFromFile(6)));
 		initColourTableNoJitter(0.8D);
-		Pix3D.initPool();
+		Pix3D.initPool(20);
 		int numModels = (int) (idx1.length() / 6);
 		Model.init(numModels, new OnDemandProvider());
 		int loaded = 0;
@@ -180,14 +180,14 @@ public class CacheModels {
 		}
 		AnimFrame.init(65535);
 		RandomAccessFile idx2 = new RandomAccessFile(cache + "/main_file_cache.idx2", "r");
-		FileStream fs2 = new FileStream(dat, 500000, idx2, 3, (byte) 4);
+		FileStream fs2 = new FileStream(dat, 500000, idx2, 3);
 		int anims = 0;
 		for (int id = 0; id < (int) (idx2.length() / 6); id++) {
 			byte[] raw = fs2.readFromFile(id);
 			if (raw == null || raw.length < 2) continue;
 			try { AnimFrame.unpack(gunzip(raw)); anims++; } catch (Exception e) { }
 		}
-		IfType.unpack(null, new JagFile(fs0.readFromFile(4), 0), new JagFile(fs0.readFromFile(3), 0));
+		IfType.unpack(null, new JagFile(fs0.readFromFile(4)), new JagFile(fs0.readFromFile(3)));
 		o.println("animfiles " + anims);
 		o.println("models " + numModels + " loaded " + loaded + " palette " + hash(Pix3D.colourTable, 65536));
 		Pix2D.setPixels(new int[1], 1, 1);

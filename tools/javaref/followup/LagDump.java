@@ -99,11 +99,11 @@ public class LagDump {
 		c.reportAbuseInput = "";
 		c.chatInput = line;
 		c.staffmodlevel = staff;
-		c.out = Packet.alloc(-1, 1);
-		c.out.random = new Isaac(new int[4], (byte) -23);
+		c.out = Packet.alloc(1);
+		c.out.random = new Isaac(new int[4]);
 		c.flameCycle = 31;
 		Client.loopCycle = 32;
-		Client.field1596 = 33;
+		Client.drawCycle = 33;
 		c.ptype = 34;
 		c.psize = 35;
 		return c;
@@ -122,22 +122,22 @@ public class LagDump {
 
 		Client bare = (Client) u.allocateInstance(Client.class);
 		Client.loopCycle = 0;
-		Client.field1596 = 0;
+		Client.drawCycle = 0;
 		section("lag-bare", () -> bare.lag());
 		std.println("debug=" + bare.debug);
 
 		Client c = (Client) u.allocateInstance(Client.class);
 		c.flameCycle = 1234;
 		c.onDemand = (OnDemand) u.allocateInstance(OnDemand.class);
-		c.onDemand.field845 = 77;
+		c.onDemand.cycle = 77;
 		Client.loopCycle = 4321;
-		Client.field1596 = 999;
+		Client.drawCycle = 999;
 		c.ptype = 184;
 		c.psize = -1;
 		ServerSocket ss = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
 		Socket near = new Socket(InetAddress.getLoopbackAddress(), ss.getLocalPort());
 		Socket far = ss.accept();
-		c.stream = new ClientStream(near, 0, c);
+		c.stream = new ClientStream(near, c);
 		far.getOutputStream().write(new byte[7]);
 		far.getOutputStream().flush();
 		while (c.stream.available() != 7) Thread.sleep(2);
@@ -147,7 +147,7 @@ public class LagDump {
 
 		final ClientStream s = c.stream;
 		section("stream-fresh", () -> s.debug());
-		s.write(new byte[] { 1, 2, 3, 4, 5 }, 5);
+		s.write(0, new byte[] { 1, 2, 3, 4, 5 }, 5);
 		far.getInputStream().readNBytes(5);
 		while (s.tcycl != s.tnum) Thread.sleep(2);
 		section("stream-written", () -> s.debug());
@@ -159,10 +159,10 @@ public class LagDump {
 		ss.close();
 
 		final Client staff = typing("::lag", 2);
-		section("cmd-staff", () -> staff.handleInputKey(-1));
+		section("cmd-staff", () -> staff.handleInputKey());
 		sent(staff);
 		final Client user = typing("::lag", 0);
-		section("cmd-user", () -> user.handleInputKey(-1));
+		section("cmd-user", () -> user.handleInputKey());
 		sent(user);
 
 		std.println("# od-cycle");
@@ -170,30 +170,30 @@ public class LagDump {
 		od.app = (Client) u.allocateInstance(Client.class);
 		put(od.app, Client.class, "fileStreams", new jagex2.io.FileStream[5]);
 		od.message = "x";
-		std.println("not started: cycle=" + od.field845);
+		std.println("not started: cycle=" + od.cycle);
 		Thread worker = new Thread(od);
 		worker.start();
 		Thread.sleep(8);
-		std.println("asleep before pass 1: cycle=" + od.field845 + " passes=" + (od.message.equals("x") ? 0 : 1));
+		std.println("asleep before pass 1: cycle=" + od.cycle + " passes=" + (od.message.equals("x") ? 0 : 1));
 		for (int pass = 1; pass <= 3; pass++) {
 			while (od.message.equals("x")) Thread.sleep(1);
 			Thread.sleep(6);
-			std.println("asleep after pass " + pass + ": cycle=" + od.field845);
+			std.println("asleep after pass " + pass + ": cycle=" + od.cycle);
 			od.message = "x";
 		}
 		od.stop();
 		worker.join();
-		std.println("stopped: cycle=" + od.field845);
+		std.println("stopped: cycle=" + od.cycle);
 
 		std.println("# draw-cycle");
-		Client.field1596 = 0;
+		Client.drawCycle = 0;
 		Client dc = (Client) u.allocateInstance(Client.class);
 		dc.errorHost = true;
 		try { dc.mainredraw(); } catch (Throwable e) { }
-		std.println("error screen: drawCycle=" + Client.field1596);
+		std.println("error screen: drawCycle=" + Client.drawCycle);
 		dc.errorHost = false;
 		try { dc.mainredraw(); } catch (Throwable e) { }
-		std.println("title screen: drawCycle=" + Client.field1596);
+		std.println("title screen: drawCycle=" + Client.drawCycle);
 
 		final Shell sh = (Shell) u.allocateInstance(Shell.class);
 		put(sh, GameShell.class, "otim", new long[10]);

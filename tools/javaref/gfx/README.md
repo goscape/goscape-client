@@ -1,7 +1,7 @@
 # javaref/gfx — Java reference harnesses for `graphics` and `dash3d`
 
 Small Java programs that call the **unmodified** reference client classes
-(LostCityRS/Client-Java, branch `289`, commit `6834c72`) with generated
+(LostCityRS/Client-Java, branch `291`, commit `5f3450a`) with generated
 inputs and print what they compute. The Go tests named `*JavaRef*` replay the
 recorded inputs and compare against the recorded output, so their expected
 values come from running the Java, not from reading it.
@@ -12,20 +12,25 @@ values come from running the Java, not from reading it.
 
 needs a JDK (`javac`, `java`) on `PATH`. It compiles the reference sources and
 the harnesses into `<scratch dir>/classes`, runs every harness and rewrites the
-fixtures listed below. `<cache dir>` is a directory with a rev-289
+fixtures listed below. `<cache dir>` is a directory with a rev-291
 `main_file_cache.dat` / `.idx0-4`; only `javaref_maps.txt` needs it and is
 left alone without it. The run is deterministic: every harness draws its inputs
 from `Fz`, a 32-bit xorshift generator that the Go tests re-implement
 (`refRand`), so nothing depends on `java.util.Random` or on the clock.
 
-The 289 source is a new deobfuscation, "dirty" by its own commit message:
-parameters are in another order than in 274, many members are named `fieldN` /
-`methodN`, and a parameter that only ever had one value is a constant. The
-harnesses pass the arguments in that order; the scripts they print keep the
-order the Go interpreters always had. What 289 fixed is no longer varied:
-`World` and `CollisionMap` are 104x104, `objRender`'s first angle is 0,
-`rotatePlotSprite` and `transPlotSprite` have one size and one alpha, the texel
-pool has 20 buffers, `render2DGround` draws into a 512-wide image.
+The 289 source was a new deobfuscation, "dirty" by its own commit message, and
+the 291 source is that one cleaned up: every parameter and member has its name,
+the parameters that did nothing are gone, and the sizes that 289 had as
+constants are parameters again. The order of the parameters is 289's, which is
+not 274's; the harnesses pass the arguments in that order, and the scripts they
+print keep the order the Go interpreters always had. What 289 fixed is still not
+varied here: `World` and `CollisionMap` are 104x104, `objRender`'s first angle
+is 0, `rotatePlotSprite` and `transPlotSprite` have one size and one alpha, the
+texel pool has 20 buffers, `render2DGround` draws into a 512-wide image.
+
+The fixtures that need no cache came out of the 291 classes byte for byte as
+they had out of the 289 ones: nothing in these packages changed between the
+two.
 
 ## Harnesses
 
@@ -37,7 +42,7 @@ pool has 20 buffers, `render2DGround` draws into a 512-wide image.
 | `FuzzModel` | `Model` (decode, both merges, the copy constructors, `set`, the transforms, `prepareAnim` / `animate` / `maskAnimate` / `animate2`, `calculateNormals` / `light`, the bounds, `worldRender` / `objRender` with mouse picking) and `AnimFrame.unpack` / `AnimBase` | `pkg/jagex2/dash3d/model/testdata/javaref_model.txt`, `javaref_model_extreme.txt` |
 | `FuzzWorld` | `World` (every add / remove / query method, `shareLight`, `pushDown`, `render2DGround`, `calcOcclude` and the occlusion tests, `renderAll` with mouse picking and ground clicks) and `Ground` | `pkg/jagex2/dash3d/world/testdata/javaref_world.txt`, `javaref_world_extreme.txt`, `javaref_world_throws.txt` |
 | `FuzzWorldMath` | `World.insideTriangle` (which tile a ground click lands on), `World.getTable`, `World.calcOcclude` / `occluded` for one occluder on a 104-tile scene (camera up to 65535 units up) | `pkg/jagex2/dash3d/world/testdata/javaref_worldmath.txt` |
-| `MapRun` | `ClientBuild` (`checkLocations`, `loadGround`, `fadeAdjacent`, `loadLocations`, `finishBuild`, the static `addLoc`, 274's `changeLocUnchecked`), with `World`, `LocType`, `FloType`, `Model`, `CollisionMap`, `ClientLocAnim`, over every map square of the cache; `World.renderAll` on the built scenes | `pkg/jagex2/dash3d/world/testdata/javaref_maps.txt` |
+| `MapRun` | `ClientBuild` (`checkLocations`, `loadGround`, `fadeAdjacent`, `loadLocations`, `finishBuild`, the static `changeLocUnchecked`), with `World`, `LocType`, `FloType`, `Model`, `CollisionMap`, `ClientLocAnim`, over every map square of the cache; `World.renderAll` on the built scenes | `pkg/jagex2/dash3d/world/testdata/javaref_maps.txt` |
 
 ### `FuzzPix3D`
 
@@ -113,14 +118,14 @@ Every case builds its scene from nothing, so a subset replays on its own.
 ### `MapRun`
 
 `MapRun <cache dir> <out> [mx_mz ...]` builds every square of the cache's map
-index (534 in the cache used) the way the client builds a scene (the square
+index (542 in the cache used) the way the client builds a scene (the square
 list the REBUILD packet makes, `Client.java:8281-8325 @32f3062`, which leaves some squares out around the
 tutorial island, then `Client.mapBuild`, `Client.java:5895 @6834c72`): the 104x104
 area whose middle is the square, with the up to eight squares around it —
 `checkLocations`, `loadGround`, `fadeAdjacent` where a square is missing,
 `loadLocations`, `finishBuild` — in high memory, and for every third square
 again in low memory (`World`, `ClientBuild` and `Pix3D`) on one of the four
-levels: 712 builds. After each it prints hashes of the shade and occlusion
+levels: 722 builds. After each it prints hashes of the shade and occlusion
 maps, the height map, the tile flags, the four collision maps and the whole
 scene graph (`FuzzWorld`'s `wdump` at full size, with the contents of every
 model — vertices, faces, colours, labels, bounds — and the fields of every

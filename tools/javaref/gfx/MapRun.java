@@ -16,7 +16,7 @@ import java.util.zip.GZIPInputStream;
 
 // MapRun <cache dir> <out> [mx_mz ...]
 //
-// Builds every map square of a rev-289 cache the way the client does (the
+// Builds every map square of a rev-291 cache the way the client does (the
 // square list of Client.java:8281-8325 and Client.mapBuild, Client.java:1588-
 // 1651 @32f3062) — the 104x104 scene whose middle is that square, with the up
 // to eight squares around it — in the unmodified
@@ -63,10 +63,10 @@ public class MapRun {
 		animHash = 17;
 		for (int l = 0; l < 4; l++) for (int x = 0; x < 104; x++) for (int z = 0; z < 104; z++) {
 			for (Square s = scene.squares[l][x][z]; s != null; s = s.linkedSquare) {
-				if (s.wall != null) { settle(s.wall.field269, hash); settle(s.wall.field270, hash); }
+				if (s.wall != null) { settle(s.wall.model1, hash); settle(s.wall.model2, hash); }
 				if (s.decor != null) settle(s.decor.model, hash);
 				if (s.groundDecor != null) settle(s.groundDecor.model, hash);
-				for (int i = 0; i < s.field373; i++) settle(s.sprites[i].model, hash);
+				for (int i = 0; i < s.spriteCount; i++) settle(s.sprites[i].model, hash);
 			}
 		}
 	}
@@ -84,12 +84,12 @@ public class MapRun {
 		for (int i = 0; i < 5; i++) {
 			idx[i] = new RandomAccessFile(dir + "/main_file_cache.idx" + i, "r");
 			// Client.java:5133
-			fs[i] = new FileStream(dat, 500000, idx[i], i + 1, (byte) 0);
+			fs[i] = new FileStream(dat, 500000, idx[i], i + 1);
 		}
-		JagFile config = new JagFile(fs[0].readFromFile(2), 0);
-		JagFile versionlist = new JagFile(fs[0].readFromFile(5), 0);
+		JagFile config = new JagFile(fs[0].readFromFile(2));
+		JagFile versionlist = new JagFile(fs[0].readFromFile(5));
 		Pix3D.lowMem = false;
-		Pix3D.unpackTextures(new JagFile(fs[0].readFromFile(6), 0), true);
+		Pix3D.unpackTextures(new JagFile(fs[0].readFromFile(6)));
 		// initColourTable jitters the gamma with Math.random; the palettes are taken as stored
 		for (int i = 0; i < 50; i++) if (Pix3D.textures[i] != null) Pix3D.texPal[i] = Pix3D.textures[i].bpal.clone();
 		// the table sizes of OnDemand.init (OnDemand.java:139-189), Client.java:5162-5163
@@ -113,7 +113,7 @@ public class MapRun {
 		Client client = (Client) ((sun.misc.Unsafe) uf.get(null)).allocateInstance(Client.class);
 		client.var = new int[2000];
 		for (int i = 0; i < 2000; i++) client.var[i] = i * 0x9E3779B1;
-		ClientLocAnim.app = client;
+		LocType.app = client;
 		FloType.init(config);
 		// The minimap colours come from the colour table: an index-revealing fill
 		// instead of initColourTable's jittered palette. FloType jitters each
@@ -122,8 +122,8 @@ public class MapRun {
 		for (int i = 0; i < 65536; i++) Pix3D.colourTable[i] = i * 0x9E3779B1 >>> 8;
 		for (int i = 0; i < FloType.numDefinitions; i++) {
 			FloType f = FloType.list[i];
-			f.underlayHsl = f.getTable(f.hue, f.saturation, f.lightness);
-			out.println("flo " + i + " => " + f.colour + " " + f.texture + " " + f.overlay + " " + f.occlude + " " + f.hue + " " + f.saturation + " " + f.lightness + " " + f.underlayHue + " " + f.chroma + " " + f.underlayHsl + " [" + f.debugname + "]");
+			f.overlayHsl = f.getTable(f.hue, f.saturation, f.lightness);
+			out.println("flo " + i + " => " + f.colour + " " + f.texture + " " + f.overlay + " " + f.occlude + " " + f.hue + " " + f.saturation + " " + f.lightness + " " + f.underlayHue + " " + f.chroma + " " + f.overlayHsl + " [" + f.debugname + "]");
 		}
 
 		// the viewport, as the client sets it up (Client.java:5456-5465)
@@ -135,12 +135,12 @@ public class MapRun {
 			int angle = i * 32 + 128 + 15;
 			dist[i] = (angle * 3 + 600) * Pix3D.sinTable[angle] >> 16;
 		}
-		World.resetVisCalc(dist);
+		World.resetVisCalc(dist, 500, 334, 800, 512);
 		Pix3D.lowDetail = false;
 
 		// the map index (versionlist archive): square -> land file, loc file
 		byte[] mapIndex = versionlist.read("map_index", null);
-		Packet mi = new Packet(mapIndex, 15787);
+		Packet mi = new Packet(mapIndex);
 		TreeMap<Integer, int[]> squares = new TreeMap<>();
 		for (int i = 0; i < mapIndex.length / 7; i++) {
 			int sq = mi.g2(), land = mi.g2(), loc = mi.g2();
@@ -153,8 +153,9 @@ public class MapRun {
 			if (s instanceof Model) return seen.computeIfAbsent(s, k -> FuzzModel.dump((Model) k, true).hashCode());
 			if (s instanceof ClientLocAnim) {
 				ClientLocAnim e = (ClientLocAnim) s;
+				LocType t = LocType.list(e.id);
 				int v = h(h(h(h(h(h(h(17, e.id), e.shape), e.angle), e.heightSW), e.heightSE), e.heightNE), e.heightNW);
-				return h(h(h(v, e.anim == null ? -1 : e.anim.numFrames), e.anim == null ? -1 : e.anim.loops), e.multiloc == null ? -1 : e.multivarbit);
+				return h(h(h(h(v, e.anim == null ? -1 : e.anim.numFrames), e.anim == null ? -1 : e.anim.loops), t.multivarbit), t.multivarp);
 			}
 			return -9;
 		};
@@ -162,8 +163,8 @@ public class MapRun {
 		byte[][][] flags = new byte[4][104][104];
 		int[][][] heights = new int[4][105][105];
 		CollisionMap[] collision = new CollisionMap[4];
-		for (int i = 0; i < 4; i++) collision[i] = new CollisionMap(99, 104, 104);
-		World scene = new World(104, 4, heights, 104, 1);
+		for (int i = 0; i < 4; i++) collision[i] = new CollisionMap(104, 104);
+		World scene = new World(104, 4, heights, 104);
 		int n = 0;
 		for (int sq : squares.keySet()) {
 			int mx = sq >> 8, mz = sq & 0xFF;
@@ -219,7 +220,7 @@ public class MapRun {
 					LocType.mc2.clear();
 					scene.resetMap();
 					for (int i = 0; i < 4; i++) collision[i].reset();
-					cb = new ClientBuild(heights, 104, (byte) 9, flags, 104);
+					cb = new ClientBuild(heights, 104, flags, 104);
 					ClientBuild.lowMem = World.lowMem;
 					for (int i = 0; i < cnt; i++) {
 						int x = index[i] >> 8, z = index[i] & 0xFF;
@@ -232,7 +233,7 @@ public class MapRun {
 					}
 					for (int i = 0; i < cnt; i++) {
 						int ox = (index[i] >> 8) * 64 - baseX, oz = (index[i] & 0xFF) * 64 - baseZ;
-						if (land[i] == null && centerZoneZ < 800) cb.fadeAdjacent(ox, oz);
+						if (land[i] == null && centerZoneZ < 800) cb.fadeAdjacent(ox, oz, 64, 64);
 					}
 					for (int i = 0; i < cnt; i++) {
 						if (locs[i] == null) continue;
@@ -262,7 +263,7 @@ public class MapRun {
 				out.println("scene => " + FuzzWorld.wdump());
 				// Client.mapBuild's tail
 				LocType.mc1.clear();
-				Pix3D.initPool();
+				Pix3D.initPool(20);
 				// Three frames of the built scene from generated camera positions over
 				// the middle square, with the mouse somewhere on the viewport and the
 				// client's cycle counter moved on (it drives the animated locs): the
@@ -282,12 +283,12 @@ public class MapRun {
 							Model.mouseX = mouseX;
 							Model.mouseY = mouseY;
 							Model.pickedCount = 0;
-							scene.method88(mouseY, 0, mouseX);
+							scene.updateMousePicking(mouseY, mouseX);
 							scene.renderAll(cx, pitch, cz, top, cy, yaw);
 							int ph = 17;
 							for (int i = 0; i < Model.pickedCount; i++) ph = ph * 31 + Model.pickedEntityTypecode[i];
 							settle(scene, true);
-							r = "h=" + Fz.hash(frame) + " picked=" + Model.pickedCount + ":" + ph + " ground=" + World.groundX + "," + World.groundZ + " left=" + World.field291 + " occl=" + World.field320 + " pool=" + Pix3D.poolSize + " anim=" + animHash;
+							r = "h=" + Fz.hash(frame) + " picked=" + Model.pickedCount + ":" + ph + " ground=" + World.groundX + "," + World.groundZ + " left=" + World.fillLeft + " occl=" + World.numActiveOccluders + " pool=" + Pix3D.poolSize + " anim=" + animHash;
 						} catch (Exception e) {
 							r = "EXC:" + Fz.exc(e);
 						}
@@ -312,7 +313,7 @@ public class MapRun {
 						int hgt = g.r(0, 7) == 0 && lv < 3 ? lv + 1 : lv;
 						try {
 							// addLoc(angle, scene level, z, shape, heights, height level, x, collision, scene, id)
-							ClientBuild.addLoc(angle, lv, z, shape, heights, hgt, x, collision[lv], scene, id);
+							ClientBuild.changeLocUnchecked(angle, lv, z, shape, heights, hgt, x, collision[lv], scene, id);
 						} catch (Exception e) {
 							exc++;
 						}

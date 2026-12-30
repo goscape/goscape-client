@@ -7,7 +7,7 @@ import java.io.*;
 // frames, renders, and prints a script the Go interpreter replays.
 public class FuzzWorld {
 	static final int W = 512, H = 334;
-	static final int S = 104; // tiles per side: 289 has the size of the scene as a constant
+	static final int S = 104; // tiles per side: the size of the scene was a constant in 289
 	static int N = 20; // tiles per side that get something; MapRun hashes full-size scenes with wdump
 	// set by MapRun, whose sources come from the cache: a hash of the source's contents
 	static java.util.function.ToIntFunction<ModelSource> sourceHash;
@@ -66,7 +66,7 @@ public class FuzzWorld {
 	}
 	static int hashSquare(int h, Square s, int depth) {
 		if (s == null) return mix(h, 0);
-		h = mix(h, 1); h = mix(h, s.level); h = mix(h, s.x); h = mix(h, s.z); h = mix(h, s.originalLevel); h = mix(h, s.field377);
+		h = mix(h, 1); h = mix(h, s.level); h = mix(h, s.x); h = mix(h, s.z); h = mix(h, s.originalLevel); h = mix(h, s.drawLevel);
 		QuickGround q = s.quickGround;
 		if (q == null) h = mix(h, 2); else { h = mix(h, q.colourSW); h = mix(h, q.colourSE); h = mix(h, q.colourNE); h = mix(h, q.colourNW); h = mix(h, q.texture); h = mix(h, q.flat ? 1 : 0); h = mix(h, q.minimapRgb); }
 		Ground g = s.ground;
@@ -81,21 +81,21 @@ public class FuzzWorld {
 			for (int v : g.faceVertexB) h = mix(h, v);
 			for (int v : g.faceVertexC) h = mix(h, v);
 			if (g.faceTexture == null) h = mix(h, 4); else for (int v : g.faceTexture) h = mix(h, v);
-			h = mix(h, g.flat ? 1 : 0); h = mix(h, g.overlayShape); h = mix(h, g.overlayRotation); h = mix(h, g.minimapOverlay); h = mix(h, g.minimapUnderlay);
+			h = mix(h, g.flat ? 1 : 0); h = mix(h, g.overlayShape); h = mix(h, g.overlayRotation); h = mix(h, g.minimapUnderlay); h = mix(h, g.minimapOverlay);
 		}
 		Wall w = s.wall;
-		if (w == null) h = mix(h, 5); else { h = mix(h, w.field265); h = mix(h, w.field264); h = mix(h, w.field266); h = mix(h, w.field267); h = mix(h, w.field268); h = mix(h, hashSource(w.field269)); h = mix(h, hashSource(w.field270)); h = mix(h, w.field271); h = mix(h, w.field272); }
+		if (w == null) h = mix(h, 5); else { h = mix(h, w.x); h = mix(h, w.y); h = mix(h, w.z); h = mix(h, w.angle1); h = mix(h, w.angle2); h = mix(h, hashSource(w.model1)); h = mix(h, hashSource(w.model2)); h = mix(h, w.typecode); h = mix(h, w.typecode2); }
 		Decor d = s.decor;
-		if (d == null) h = mix(h, 6); else { h = mix(h, d.field157); h = mix(h, d.field156); h = mix(h, d.field158); h = mix(h, d.field159); h = mix(h, d.field160); h = mix(h, hashSource(d.model)); h = mix(h, d.field162); h = mix(h, d.field163); }
+		if (d == null) h = mix(h, 6); else { h = mix(h, d.x); h = mix(h, d.y); h = mix(h, d.z); h = mix(h, d.wshape); h = mix(h, d.angle); h = mix(h, hashSource(d.model)); h = mix(h, d.typecode); h = mix(h, d.typecode2); }
 		GroundDecor gd = s.groundDecor;
-		if (gd == null) h = mix(h, 7); else { h = mix(h, gd.field191); h = mix(h, gd.field190); h = mix(h, gd.field192); h = mix(h, hashSource(gd.model)); h = mix(h, gd.field194); h = mix(h, gd.field195); }
+		if (gd == null) h = mix(h, 7); else { h = mix(h, gd.x); h = mix(h, gd.y); h = mix(h, gd.z); h = mix(h, hashSource(gd.model)); h = mix(h, gd.typecode); h = mix(h, gd.typecode2); }
 		GroundObject o = s.groundObject;
-		if (o == null) h = mix(h, 8); else { h = mix(h, o.field197); h = mix(h, o.field196); h = mix(h, o.field198); h = mix(h, hashSource(o.field199)); h = mix(h, hashSource(o.field200)); h = mix(h, hashSource(o.field201)); h = mix(h, o.field202); h = mix(h, o.field203); }
-		h = mix(h, s.field373); h = mix(h, s.field376);
-		for (int i = 0; i < s.field373; i++) {
+		if (o == null) h = mix(h, 8); else { h = mix(h, o.x); h = mix(h, o.y); h = mix(h, o.z); h = mix(h, hashSource(o.topObj)); h = mix(h, hashSource(o.bottomObj)); h = mix(h, hashSource(o.middleObj)); h = mix(h, o.typecode); h = mix(h, o.height); }
+		h = mix(h, s.spriteCount); h = mix(h, s.spriteSpans);
+		for (int i = 0; i < s.spriteCount; i++) {
 			Sprite p = s.sprites[i];
-			h = mix(h, s.spriteSpan[i]); h = mix(h, p.field250); h = mix(h, p.field252); h = mix(h, p.field251); h = mix(h, p.field253); h = mix(h, hashSource(p.model)); h = mix(h, p.field255);
-			h = mix(h, p.field256); h = mix(h, p.field257); h = mix(h, p.field258); h = mix(h, p.field259); h = mix(h, p.field262); h = mix(h, p.field263);
+			h = mix(h, s.spriteSpan[i]); h = mix(h, p.level); h = mix(h, p.x); h = mix(h, p.y); h = mix(h, p.z); h = mix(h, hashSource(p.model)); h = mix(h, p.yaw);
+			h = mix(h, p.minTileX); h = mix(h, p.maxTileX); h = mix(h, p.minTileZ); h = mix(h, p.maxTileZ); h = mix(h, p.typecode); h = mix(h, p.typecode2);
 		}
 		if (depth == 0) h = hashSquare(h, s.linkedSquare, 1);
 		return h;
@@ -108,7 +108,7 @@ public class FuzzWorld {
 			h = mix(h, World.numOccluders[l]);
 			for (int i = 0; i < World.numOccluders[l]; i++) {
 				Occlude o = World.occluders[l][i];
-				h = mix(h, o.field221); h = mix(h, o.field222); h = mix(h, o.field223); h = mix(h, o.field224); h = mix(h, o.field225); h = mix(h, o.field226); h = mix(h, o.field227); h = mix(h, o.field228); h = mix(h, o.field229); h = mix(h, o.field230); h = mix(h, o.field231);
+				h = mix(h, o.minTileX); h = mix(h, o.maxTileX); h = mix(h, o.minTileZ); h = mix(h, o.maxTileZ); h = mix(h, o.type); h = mix(h, o.minX); h = mix(h, o.maxX); h = mix(h, o.minZ); h = mix(h, o.maxZ); h = mix(h, o.minY); h = mix(h, o.maxY);
 			}
 		}
 		return Integer.toHexString(h);
@@ -140,7 +140,7 @@ public class FuzzWorld {
 			int a = i * 32 + 128 + 15;
 			vh[i] = (a * 3 + 600) * Pix3D.sinTable[a] >> 16;
 		}
-		World.resetVisCalc(vh);
+		World.resetVisCalc(vh, 500, 334, 800, 512);
 		for (cs = 0; cs < n; cs++) {
 			dead = false;
 			try {
@@ -153,7 +153,7 @@ public class FuzzWorld {
 					for (int l = 0; l < 4; l++) for (int x = 0; x <= S; x++) for (int zz = 0; zz <= S; zz++) heights[l][x][zz] = -(l * 240) - (((x * ha) ^ (zz * hb)) % hm);
 					for (int i = 0; i < 8; i++) { models[i] = null; srcs[i] = null; }
 					// World's occluder table is static; a new World resets it.
-					world = new World(S, 4, heights, S, 1);
+					world = new World(S, 4, heights, S);
 					world.fillBaseLevel(0);
 					return wdump();
 				});
@@ -163,7 +163,7 @@ public class FuzzWorld {
 					int id = i;
 					emit("model " + i + " " + lit + " " + FuzzModel.hex(dt), () -> {
 						Model.unpack(dt, id);
-						Model m = Model.load(id, (byte) 4);
+						Model m = Model.load(id);
 						m.calculateNormals(64, 768, -50, -10, -50, lit);
 						if (lit) m.objRaise = m.minY;
 						models[id] = m;
@@ -197,7 +197,7 @@ public class FuzzWorld {
 						int ru = g.next() & 0xFFFFFF, ro = g.next() & 0xFFFFFF;
 						if (g.r(0, 3) == 0) ru = 0;
 						if (g.r(0, 3) == 0) ro = 0;
-						world.method55(l, x, zz, shape, rot, tex, heights[l][x][zz], heights[l][x + 1][zz], heights[l][x + 1][zz + 1], heights[l][x][zz + 1], c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], ru, ro);
+						world.setGround(l, x, zz, shape, rot, tex, heights[l][x][zz], heights[l][x + 1][zz], heights[l][x + 1][zz + 1], heights[l][x][zz + 1], c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], ru, ro);
 					}
 					return wdump();
 				});
@@ -220,7 +220,7 @@ public class FuzzWorld {
 					int ws = shapes[z.r(0, 10)], ang = z.r(0, 3), xo = z.r(-40, 40), zo = z.r(-40, 40);
 					int m = pickRef(false, true), tc = z.r(1, 0x7FFFFFFF), tc2 = z.r(0, 255);
 					emit("decor " + l + " " + x + " " + zz + " " + ws + " " + ang + " " + xo + " " + zo + " " + m + " " + tc + " " + tc2, () -> {
-						world.setDecor(zz, l, heights[l][x][zz], ref(m), (byte) tc2, ws, ang, tc, xo, 30967, x, zo);
+						world.setDecor(zz, l, heights[l][x][zz], ref(m), (byte) tc2, ws, ang, tc, xo, x, zo);
 						return "ok";
 					});
 				}
@@ -248,7 +248,7 @@ public class FuzzWorld {
 					int l = z.r(0, 9) == 0 ? z.r(1, 3) : 0, x = z.r(0, N - 1), zz = z.r(0, N - 1);
 					int top = pickRef(true, true), bot = pickRef(true, true), mid = pickRef(true, true), tc = z.r(1, 0x7FFFFFFF);
 					emit("obj " + l + " " + x + " " + zz + " " + top + " " + bot + " " + mid + " " + tc, () -> {
-						world.method57(zz, tc, ref(bot), x, ref(mid), l, heights[l][x][zz], ref(top));
+						world.setObj(zz, tc, ref(bot), x, ref(mid), l, heights[l][x][zz], ref(top));
 						return "ok";
 					});
 				}
@@ -271,7 +271,7 @@ public class FuzzWorld {
 				}
 				emit("wdump", () -> wdump());
 				emit("sharelight -50 64 -10 -50 768", () -> {
-					world.method81();
+					world.shareLight(64, -50, 768, -50, -10);
 					StringBuilder sb = new StringBuilder();
 					for (int i = 0; i < 6; i++) sb.append(mdump(i)).append(',');
 					return sb.toString();
@@ -287,10 +287,10 @@ public class FuzzWorld {
 					emit("query " + l + " " + x + " " + zz, () -> {
 						int tc = world.sceneType(l, x, zz);
 						Wall w = world.getWall(l, x, zz);
-						Decor d = world.method73(zz, l, x);
-						Sprite s = world.method74(x, zz, l);
-						GroundDecor g = world.method75(l, zz, x);
-						return world.wallType(l, x, zz) + "," + world.decorType(zz, l, x) + "," + tc + "," + world.gdType(l, x, zz) + "," + world.typeCode2(l, x, zz, tc) + "," + (w == null ? -1 : w.field271) + "," + (d == null ? -1 : d.field162) + "," + (s == null ? -1 : s.field262) + "," + (g == null ? -1 : g.field194);
+						Decor d = world.getDecor(zz, l, x);
+						Sprite s = world.getScene(x, zz, l);
+						GroundDecor g = world.getGd(l, zz, x);
+						return world.wallType(l, x, zz) + "," + world.decorType(zz, l, x) + "," + tc + "," + world.gdType(l, x, zz) + "," + world.typeCode2(l, x, zz, tc) + "," + (w == null ? -1 : w.typecode) + "," + (d == null ? -1 : d.typecode) + "," + (s == null ? -1 : s.typecode) + "," + (g == null ? -1 : g.typecode);
 					});
 				}
 				int[] mini = new int[4 * 512];
@@ -298,7 +298,7 @@ public class FuzzWorld {
 					int l = z.r(0, 1), x = z.r(0, N - 1), zz = z.r(0, N - 1);
 					emit("mini " + l + " " + x + " " + zz, () -> {
 						for (int k = 0; k < mini.length; k++) mini[k] = 0x123456;
-						world.render2DGround(mini, 8, l, x, zz);
+						world.render2DGround(mini, 8, 512, l, x, zz);
 						return Integer.toString(Fz.hash(mini));
 					});
 				}
@@ -349,13 +349,13 @@ public class FuzzWorld {
 						Model.mouseX = mx;
 						Model.mouseY = my;
 						Model.pickedCount = 0;
-						if (click) world.method88(my, 0, mx);
+						if (click) world.updateMousePicking(my, mx);
 						world.renderAll(cx, pitch, cz, ml, cy, yaw);
 						int ph = 17;
 						for (int k = 0; k < Model.pickedCount; k++) ph = ph * 31 + Model.pickedEntityTypecode[k];
 						StringBuilder sb = new StringBuilder();
 						for (int k = 0; k < 6; k++) sb.append(srcs[k].minY).append(',');
-						return "h=" + Fz.hash(buf) + " picked=" + Model.pickedCount + ":" + ph + " ground=" + World.groundX + "," + World.groundZ + " click=" + World.field312 + " left=" + World.field291 + " occl=" + World.field320 + " miny=" + sb;
+						return "h=" + Fz.hash(buf) + " picked=" + Model.pickedCount + ":" + ph + " ground=" + World.groundX + "," + World.groundZ + " click=" + World.click + " left=" + World.fillLeft + " occl=" + World.numActiveOccluders + " miny=" + sb;
 					});
 				}
 			} catch (Throwable t) {

@@ -1,4 +1,4 @@
-// VENDORED VERBATIM from LostCityRS/Client-TS (branch 289, commit 5368ee96217eedcd37f9ad645826ec24a007dc0d)
+// VENDORED VERBATIM from LostCityRS/Client-TS (branch 291, commit 635441bd2e2463356b00b080e3d579faccd97941)
 // source: src/dash3d/AnimBase.ts  blobSHA: 136e18b7f296afc6b606bdf56e33038cdafdc068
 // Only this provenance header was added; file body is unmodified.
 import Packet from '#/io/Packet.js';

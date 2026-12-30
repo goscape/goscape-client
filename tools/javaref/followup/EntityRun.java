@@ -5,7 +5,7 @@ import jagex2.io.Packet;
 
 // EntityRun <rounds>
 //
-// Drives the reference entity classes (jagex2/dash3d @6834c72) and prints the
+// Drives the reference entity classes (jagex2/dash3d @5f3450a) and prints the
 // state after every call:
 //   seq <id> <numFrames> <loops> <postanim_move> <delay,...>     the four SeqTypes used
 //   ent anim <id> | tele <x> <jump> <z> | move <dir> <run> | hit <cycle> <value> <type> | abort
@@ -58,11 +58,11 @@ public class EntityRun {
 				else if (k < 30) {
 					boolean jump = rnd(4) == 0;
 					int x = e.routeX[0] + rnd(25) - 12, z = e.routeZ[0] + rnd(25) - 12;
-					e.teleport(x, jump, z, (byte) 1);
+					e.teleport(x, jump, z);
 					System.out.println("ent tele " + x + " " + (jump ? 1 : 0) + " " + z + " => " + ent(e));
 				} else if (k < 70) {
 					int dir = rnd(8); boolean run = rnd(2) == 0;
-					e.moveCode(run, dir, -6002);
+					e.moveCode(run, dir);
 					System.out.println("ent move " + dir + " " + (run ? 1 : 0) + " => " + ent(e));
 				} else if (k < 95) {
 					cycle += rnd(60);
@@ -72,7 +72,7 @@ public class EntityRun {
 				} else { e.abortRoute(); System.out.println("ent abort => " + ent(e)); }
 			}
 			// appearance block
-			Packet p = new Packet(new byte[100], 15787);
+			Packet p = new Packet(new byte[100]);
 			p.p1(rnd(2)); p.p1(rnd(256));
 			for (int s = 0; s < 12; s++) {
 				int v = rnd(3) == 0 ? 0 : 256 + rnd(8000);
@@ -90,7 +90,7 @@ public class EntityRun {
 			System.out.println("app " + hex + " => " + pl.gender + " " + pl.headicons + " " + j(pl.appearance) + " " + j(pl.colour) + " " + pl.readyanim + " " + pl.turnanim + " " + pl.walkanim + " " + pl.walkanim_b + " " + pl.walkanim_l + " " + pl.walkanim_r + " " + pl.runanim + " [" + pl.name + "] " + pl.combatLevel + " " + pl.skillLevel + " " + pl.baseId + " " + (pl.ready ? 1 : 0));
 			// map spotanim
 			int si = rnd(4), delay = rnd(30), loop = rnd(100000);
-			MapSpotAnim m = new MapSpotAnim(6464, 0, -100, delay, false, 6464, si, loop);
+			MapSpotAnim m = new MapSpotAnim(6464, 0, -100, delay, 6464, si, loop);
 			System.out.println("spot new " + si + " " + delay + " " + loop + " => " + m.startCycle);
 			for (int k = 0; k < 12 && !m.animComplete; k++) {
 				int d = rnd(9);

@@ -1,4 +1,4 @@
-// VENDORED VERBATIM from LostCityRS/Client-TS (branch 289, commit 5368ee96217eedcd37f9ad645826ec24a007dc0d)
+// VENDORED VERBATIM from LostCityRS/Client-TS (branch 291, commit 635441bd2e2463356b00b080e3d579faccd97941)
 // source: src/datastruct/Linkable.ts  blobSHA: c2de87fc5d6645ab432f3a697dc49a23689b3373
 // Only this provenance header was added; file body is unmodified.
 export default class Linkable {

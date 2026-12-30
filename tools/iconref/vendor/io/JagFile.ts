@@ -1,4 +1,4 @@
-// VENDORED VERBATIM from LostCityRS/Client-TS (branch 289, commit 5368ee96217eedcd37f9ad645826ec24a007dc0d)
+// VENDORED VERBATIM from LostCityRS/Client-TS (branch 291, commit 635441bd2e2463356b00b080e3d579faccd97941)
 // source: src/io/JagFile.ts  blobSHA: 09e8918406411da6ff4add3fb2fc13c411ff91c4
 // Only this provenance header was added; file body is unmodified.
 import { bunzip2 } from '#/io/BZip2.js';

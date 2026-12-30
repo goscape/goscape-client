@@ -65,7 +65,7 @@ public class MouseFlush {
 						mouseTrackedDelta++;
 					}
 				}
-				out.psize1(out.pos - var4, 0);
+				out.psize1(out.pos - var4);
 				if (var5 >= mouseTracking.length) {
 					mouseTracking.length = 0;
 				} else {
@@ -88,8 +88,8 @@ public class MouseFlush {
 	}
 
 	static void reset(int n) {
-		out = new Packet(new byte[5000], 15787);
-		out.random = new Isaac(new int[] { 0, 0, 0, 0 }, (byte) -23);
+		out = new Packet(new byte[5000]);
+		out.random = new Isaac(new int[] { 0, 0, 0, 0 });
 		mouseTrackedX = 0; mouseTrackedY = 0; mouseTrackedDelta = 0; mouseClickButton = 0;
 		mouseTracking.length = n;
 	}

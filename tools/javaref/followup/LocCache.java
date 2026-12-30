@@ -43,20 +43,15 @@ public class LocCache {
 	public static void main(String[] a) throws Exception {
 		String cache = a[0];
 		RandomAccessFile dat = new RandomAccessFile(cache + "/main_file_cache.dat", "r");
-		FileStream fs0 = new FileStream(dat, 500000, new RandomAccessFile(cache + "/main_file_cache.idx0", "r"), 1, (byte) 4);
+		FileStream fs0 = new FileStream(dat, 500000, new RandomAccessFile(cache + "/main_file_cache.idx0", "r"), 1);
 		RandomAccessFile idx1 = new RandomAccessFile(cache + "/main_file_cache.idx1", "r");
-		FileStream fs1 = new FileStream(dat, 500000, idx1, 2, (byte) 4);
-		JagFile config = new JagFile(fs0.readFromFile(2), 0);
+		FileStream fs1 = new FileStream(dat, 500000, idx1, 2);
+		JagFile config = new JagFile(fs0.readFromFile(2));
 		SeqType.init(config);
 		LocType.init(config);
 		ObjType.init(config);
 		NpcType.init(config);
 		SpotType.init(config);
-		// The 289 source has LruCache's capacity as the constant 50000, whatever
-		// the constructor is given (the deobfuscation folded it; LocType still
-		// passes 500 and 30): the room of the two caches is set by hand.
-		LocType.mc1.available = 500;
-		LocType.mc2.available = 30;
 
 		int numModels = (int) (idx1.length() / 6);
 		Model.init(numModels, new OnDemandProvider() {
@@ -75,7 +70,7 @@ public class LocCache {
 		}
 		AnimFrame.init(65535);
 		RandomAccessFile idx2 = new RandomAccessFile(cache + "/main_file_cache.idx2", "r");
-		FileStream fs2 = new FileStream(dat, 500000, idx2, 3, (byte) 4);
+		FileStream fs2 = new FileStream(dat, 500000, idx2, 3);
 		for (int id = 0; id < (int) (idx2.length() / 6); id++) {
 			byte[] raw = fs2.readFromFile(id);
 			if (raw == null || raw.length < 2) continue;
@@ -99,8 +94,6 @@ public class LocCache {
 		for (int n : new int[] { 0, 29, 30, 255, 256 }) {
 			LocType.mc1.clear();
 			LocType.mc2.clear();
-			LocType.mc1.available = 500;
-			LocType.mc2.available = 30;
 			Model first = get(loc, 10, frame);
 			int others = 0, last = -1;
 			for (int id = 0; id < LocType.numDefinitions && others < n; id++) {
@@ -112,7 +105,6 @@ public class LocCache {
 			}
 			// the scene-build tail of a low-memory client with a disk cache
 			LocType.mc1.clear();
-			LocType.mc1.available = 500;
 			for (int m : locModels) Model.unload(m & 0xFFFF);
 			requests = 0;
 			Model again = get(loc, 10, frame);

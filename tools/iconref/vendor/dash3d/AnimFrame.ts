@@ -1,4 +1,4 @@
-// VENDORED VERBATIM from LostCityRS/Client-TS (branch 289, commit 5368ee96217eedcd37f9ad645826ec24a007dc0d)
+// VENDORED VERBATIM from LostCityRS/Client-TS (branch 291, commit 635441bd2e2463356b00b080e3d579faccd97941)
 // source: src/dash3d/AnimFrame.ts  blobSHA: be94197c15f7bcadd31d93bc3e6f36315d0c2db6
 // Only this provenance header was added; file body is unmodified.
 import AnimBase, { AnimTransform } from '#/dash3d/AnimBase.js';
