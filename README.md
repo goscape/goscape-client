@@ -6,7 +6,7 @@ the runnable client code.
 For the project overview, requirements, full build & run instructions (including
 the command-line flag reference and the browser / WebAssembly build), and the
 project documentation, see the
-**[`main` branch README](https://github.com/zsrv/goscape-client/blob/main/README.md)**.
+**[`main` branch README](https://github.com/goscape/goscape-client/blob/main/README.md)**.
 
 ## Quick start
 
@@ -15,7 +15,7 @@ go build ./...
 go run ./cmd/client          # connect to a local server using default ports
 ```
 
-See the [`main` README](https://github.com/zsrv/goscape-client/blob/main/README.md)
+See the [`main` README](https://github.com/goscape/goscape-client/blob/main/README.md)
 for all command-line flags and the browser (WebAssembly) build.
 
 ## License

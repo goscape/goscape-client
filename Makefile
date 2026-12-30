@@ -38,7 +38,7 @@ APT_PACKAGES = $(shell grep -vE '^[[:space:]]*#|^[[:space:]]*$$' .devcontainer/a
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build run test test-race vet lint fmt check-fmt check-workflows vulncheck ci setup clean wasm wasm-serve
+.PHONY: help build run test test-race vet lint fmt check-fmt check-workflows vulncheck ci setup clean wasm wasm-serve web-image
 
 help: ## Display this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -63,6 +63,17 @@ wasm: ## Build the browser (js/wasm) client into build/web/
 
 wasm-serve: ## Serve the browser build at http://localhost:8080 (run `make wasm` first)
 	go run $(GO_FLAGS) ./cmd/wasmserve -dir $(WASM_OUT)
+
+# The same two as a container image. OCI_FLAGS are further flags for the build,
+# e.g. --build-arg GOPROXY=...
+OCI       ?= podman
+OCI_FLAGS ?=
+WEB_IMAGE ?= goscape/goscape-client-web:$(BUILD_TAG)
+web-image: ## Build the browser client as a container image (OCI=docker for Docker)
+	$(OCI) build $(OCI_FLAGS) -f cmd/wasmserve/Dockerfile -t $(WEB_IMAGE) \
+		--build-arg IMAGE_TAG=$(BUILD_TAG) \
+		--build-arg GIT_REVISION=$(GIT_REVISION) \
+		--build-arg GIT_BRANCH=$(GIT_BRANCH) .
 
 test: ## Run unit tests
 	go test $(GO_FLAGS) ./...
