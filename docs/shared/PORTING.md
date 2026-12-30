@@ -18,7 +18,7 @@ per-revision branch/commit pins) are listed in [`REFERENCES.md`](REFERENCES.md).
 |---|---|---|
 | Java client | <https://github.com/LostCityRS/Client-Java> · `$HOME/Code/github.com/LostCityRS/Client-Java` (branch `225-clean`) | **Authoritative source** for translation. Every Go change should map to a Java function. |
 | TypeScript client | <https://github.com/LostCityRS/Client-TS> · `$HOME/Code/github.com/LostCityRS/Client-TS` | Secondary cross-check for ambiguous Java → Go translations. |
-| Go server | <https://github.com/zsrv/goscape> · `$HOME/Code/github.com/zsrv/goscape` | **Reference only**, no code reuse. Useful as a third source of truth for the wire protocol (it is the server side of `ClientStream`). |
+| Go server | <https://github.com/goscape/goscape> · `$HOME/Code/github.com/zsrv/goscape` | **Reference only**, no code reuse. Useful as a third source of truth for the wire protocol (it is the server side of `ClientStream`). |
 
 ## 2. Porting Philosophy
 

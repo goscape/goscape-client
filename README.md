@@ -53,7 +53,7 @@ Pick a revision branch to build and run; `rev-291` is the most recent.
 ## Build & run (native desktop)
 
 ```bash
-git clone https://github.com/zsrv/goscape-client.git
+git clone https://github.com/goscape/goscape-client.git
 cd goscape-client
 git switch rev-291          # choose a revision branch
 
