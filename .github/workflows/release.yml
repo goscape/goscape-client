@@ -46,6 +46,11 @@ jobs:
     needs: test
     name: build ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
+    env:
+      # The oldest macOS the program starts on, for clang; the other systems do not
+      # look at it. Left out, it is the macOS of the runner. 13 is the oldest one
+      # that Go 1.27 supports.
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
     strategy:
       fail-fast: false
       matrix:
@@ -109,6 +114,19 @@ jobs:
           ldflags="$ldflags -X $vprefix.BuildUser=$build_user"
           ldflags="$ldflags -X $vprefix.BuildDate=$build_date"
           go build -trimpath -ldflags "$ldflags" -o "dist/$bin" ./cmd/client
+
+      # A program that asks for a newer macOS than the Mac has may not start there.
+      - name: Verify which macOS the program asks for
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          got=$(otool -l dist/client | awk '$1 == "minos" {print $2}')
+          echo "needs macOS $got"
+          if [ "$got" != "$MACOSX_DEPLOYMENT_TARGET" ]; then
+            echo "expected macOS $MACOSX_DEPLOYMENT_TARGET" >&2
+            exit 1
+          fi
 
       - name: Archive (tar.gz)
         if: matrix.ext == 'tar.gz'
