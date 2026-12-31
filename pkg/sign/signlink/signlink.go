@@ -8,6 +8,7 @@ import (
 	"io"
 	"log"
 	"net"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -168,7 +169,7 @@ func Run() {
 			cond.Broadcast()
 			mu.Unlock()
 		case loadReq != "":
-			buf := store.load(loadReq)
+			buf := loadCached(loadReq)
 			mu.Lock()
 			LoadBuf = buf
 			LoadReq = ""
@@ -469,4 +470,35 @@ func ReportErrorFunc(e string) {
 		return
 	}
 	fmt.Println("Error: " + e) // Java: System.out.println("Error: " + e) (signlink.java:361 @cc3781d)
+}
+
+// CacheFallback, when set, is a URL under which files that the cache does not
+// hold are looked for: CacheFallback + "/" + name. A client that shows a
+// recorded session needs it, because a recording lacks the maps that the player
+// already had. Set it before StartPriv. Java: no equivalent.
+var CacheFallback string
+
+// loadCached returns the file of that name from the cache or, where the client
+// has a CacheFallback, from there; nil if it is in neither. What was fetched is
+// kept in the cache.
+func loadCached(name string) []byte {
+	buf := store.load(name)
+	if buf != nil || CacheFallback == "" {
+		return buf
+	}
+	resp, err := clientextras.HTTPClient.Get(CacheFallback + "/" + name)
+	if err != nil {
+		log.Printf("signlink: %s is not in the cache, and cannot be fetched: %v", name, err)
+		return nil
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil
+	}
+	if buf, err = io.ReadAll(resp.Body); err != nil {
+		log.Printf("signlink: %s is not in the cache, and cannot be fetched: %v", name, err)
+		return nil
+	}
+	store.save(name, buf)
+	return buf
 }

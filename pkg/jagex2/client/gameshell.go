@@ -458,6 +458,10 @@ func (c *Client) RunShell() {
 	c.initScreenSize()
 	c.DrawProgress("Loading...", 0)
 	c.Load()
+	if c.Replay != nil {
+		// There is nobody to log in: straight to the recording.
+		c.LoginFunc("", "", false)
+	}
 
 	var3 := 0
 	var4 := 256

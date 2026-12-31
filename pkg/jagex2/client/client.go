@@ -531,6 +531,10 @@ type Client struct {
 	SceneMapLocData               [][]byte
 	LevelTileFlags                [][][]int8 // Java: byte[][][] (signed) — int8 so int() sign-extends
 	LevelHeightMap                [][][]int
+
+	// Replay, when set, makes the client show a recorded session instead of
+	// playing (replay.go). Set it before RunShell. Java: no equivalent.
+	Replay *Replay
 }
 
 func NewClient() *Client {
@@ -6653,11 +6657,7 @@ func (c *Client) LoginFunc(arg0 string, arg1 string, arg2 bool) {
 		c.Login.P4(c.JagChecksum[i])
 	}
 	c.Login.PData(c.Out.Data, c.Out.Pos, 0)
-	c.Out.Random = io.NewIsaac(var4)
-	for i := range 4 {
-		var4[i] += 50
-	}
-	c.RandomIn = io.NewIsaac(var4)
+	c.seedCiphers(var4)
 	if err := c.Stream.Write(c.Login.Data, c.Login.Pos, 0); err != nil {
 		c.LoginMessage0 = ""
 		c.LoginMessage1 = "Error connecting to server."
@@ -6767,6 +6767,9 @@ func (c *Client) LoginFunc(arg0 string, arg1 string, arg2 bool) {
 		// not ported: field1382 is a deobfuscator artifact (assigned
 		// once, never read). Project policy excludes pure deob state.
 		c.PrepareGameScreen()
+		if c.Replay != nil && c.Replay.Ready != nil {
+			c.Replay.Ready()
+		}
 		return
 	}
 	if var7 == 3 {
@@ -7096,6 +7099,9 @@ func (c *Client) Unload() {
 // always standalone (signlink.mainapp is always nil), so both branches
 // collapse to a single delegation to signlink.OpenSocket.
 func (c *Client) OpenSocket(port int) (net.Conn, error) {
+	if c.Replay != nil {
+		return c.Replay.Dial()
+	}
 	return signlink.OpenSocket(port)
 }
 
