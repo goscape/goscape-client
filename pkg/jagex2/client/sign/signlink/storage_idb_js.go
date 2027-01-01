@@ -6,16 +6,18 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strconv"
 	"sync"
 	"syscall/js"
 )
 
 var _ cacheStore = (*idbStore)(nil)
 
-const (
-	idbName      = "goscape"
-	idbStoreName = "cache"
-)
+// A page may show clients of several revisions, whose files have the same names
+// and not the same content, so each revision has a database of its own.
+var idbName = "goscape-" + strconv.Itoa(ClientVersion)
+
+const idbStoreName = "cache"
 
 // idbStore is the browser cacheStore backed by IndexedDB, so cached game data
 // survives page reloads. IndexedDB is asynchronous; each operation blocks the

@@ -35,6 +35,7 @@ type Options struct {
 	OndemandBaseURL string                           // scheme://host:port for cache/asset HTTP fetches
 	DialInProc      func(port int) (net.Conn, error) // in-process game socket; required when Transport is TransportInProc
 	HTTPClient      *http.Client                     // cache/asset fetches; nil keeps clientextras' default
+	Replay          *client.Replay                   // show a recorded session instead of playing
 }
 
 // configure applies Options to the package-global client/signlink/clientextras
@@ -137,6 +138,7 @@ func Run(opts Options) {
 	// initApplication(503, 765)); the 225-era port used 789x532.
 	platform.Main(765, 503, "Jagex", func() {
 		c := client.NewClient()
+		c.Replay = opts.Replay
 		c.RunShell()
 		clientextras.ExitFunc(0)
 	})
