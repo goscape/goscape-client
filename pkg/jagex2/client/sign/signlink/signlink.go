@@ -291,9 +291,10 @@ func CacheSave(arg0 string, arg1 []byte) {
 	defer slotMu.Unlock()
 	mu.Lock()
 	defer mu.Unlock()
-	if len(arg1) > 2000000 {
-		return
-	}
+	// DEVIATION from Java: it refuses more than 2,000,000 bytes, the size of its
+	// save buffer, which this port does not have. What is larger is the
+	// SoundFont, for which Java has no equivalent and which would be downloaded
+	// on every start.
 	for SaveReq != "" {
 		cond.Wait()
 	}
