@@ -573,7 +573,7 @@ func (c *Client) RunShell() {
 		}
 
 		platform.Active.BeginFrame()
-		c.Draw()
+		c.guarded(c.Draw)
 		platform.Active.EndFrame()
 
 		// Java: `} while (!debug);` and the dump after it
@@ -595,7 +595,7 @@ func (c *Client) RunShell() {
 
 // shellLoop runs one loop of the game and takes the input it has seen for done.
 func (c *Client) shellLoop() {
-	c.Loop() // Java: this.loop() (GameShell.java:205 @2e62978) — 254 rename of update()
+	c.guarded(c.Loop) // Java: this.loop() (GameShell.java:205 @2e62978) — 254 rename of update()
 	c.MouseClickButton = 0
 	c.KeyQueueReadPos = c.KeyQueueWritePos
 }
