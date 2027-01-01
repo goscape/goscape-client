@@ -6179,7 +6179,7 @@ func (c *Client) Load() {
 	// versionlist + per-id blobs. The OnDemand is created here and the model/anim
 	// index tables are sized from it; the actual blobs are faulted in at runtime
 	// by the request loops (WS1 Inc 3b).
-	c.OnDemand = ondemand.New(jagVersionList, onDemandApp{c}, nil)
+	c.OnDemand = ondemand.New(jagVersionList, onDemandApp{c}, newOnDemandCache())
 	animframe.Init(c.OnDemand.GetAnimCount())
 	model.Init(c.OnDemand.GetFileCount(0), c.OnDemand)
 
