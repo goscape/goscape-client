@@ -133,6 +133,9 @@ func (d *jpegDecoder) readFrame(s []byte) bool {
 		return false
 	}
 	d.height, d.width = int(s[1])<<8|int(s[2]), int(s[3])<<8|int(s[4])
+	if d.width*d.height > maxPixels {
+		return false
+	}
 	across, down := (d.width+15)/16, (d.height+15)/16
 	for i := range d.planes {
 		c, want, blocks := s[6+3*i:], byte(0x11), 1
