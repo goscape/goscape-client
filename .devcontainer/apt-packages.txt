@@ -34,3 +34,8 @@ libgles-dev
 libegl-dev
 libvulkan-dev
 libasound2-dev
+
+# For `make test-window`: a virtual screen and an OpenGL without a graphics card.
+xvfb
+xauth
+libgl1-mesa-dri
