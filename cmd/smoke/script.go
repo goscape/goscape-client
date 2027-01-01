@@ -218,7 +218,8 @@ func (s *script) options(r image.Rectangle) []string {
 
 // choose picks the menu entry containing want with the mouse at (x, y): a
 // left click when it is the top entry, otherwise a right click and a click on
-// its row of the menu.
+// its row of the menu. In the scene it is always the menu: an npc can walk there
+// before the click, and the menu stays as it is once it is open.
 func (s *script) choose(x, y int, want string) bool {
 	c := s.c
 	s.move(x, y)
@@ -227,7 +228,7 @@ func (s *script) choose(x, y int, want string) bool {
 	if i < 0 {
 		return false
 	}
-	if i == c.MenuSize-1 && (c.MouseButtonsOption != 1 || c.MenuSize <= 2) {
+	if i == c.MenuSize-1 && !image.Pt(x, y).In(viewport) && (c.MouseButtonsOption != 1 || c.MenuSize <= 2) {
 		s.click(x, y)
 		return true
 	}
