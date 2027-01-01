@@ -156,6 +156,8 @@ Project documentation lives under [`docs/`](docs/) on this branch:
   repositories (Java/TypeScript clients, server) with pinned commits.
 - [`docs/shared/PORTING-LESSONS.md`](docs/shared/PORTING-LESSONS.md) — cross-revision
   lessons learned.
+- [`docs/replay.md`](docs/replay.md) — a client that shows a recorded session
+  instead of playing.
 - [`docs/wasm-embedding.md`](docs/wasm-embedding.md) — building and serving the
   browser client from another Go module.
 - [`docs/releasing.md`](docs/releasing.md) — how to tag and publish a release of
