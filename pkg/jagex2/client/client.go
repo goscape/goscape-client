@@ -4042,24 +4042,12 @@ func (c *Client) DrawInterface(arg0 int, arg1 int, arg3 *iftype.IfType, arg4 int
 										// Java: Client.java:10602-10628 — drag-to-edge
 										// autoscroll of the parent scrollable.
 										if var32+var21 < pix2d.ClipMinY && arg3.ScrollPosition > 0 {
-											var35 := (pix2d.ClipMinY - var32 - var21) * c.SceneDelta / 3
-											if var35 > c.SceneDelta*10 {
-												var35 = c.SceneDelta * 10
-											}
-											if var35 > arg3.ScrollPosition {
-												var35 = arg3.ScrollPosition
-											}
+											var35 := min((pix2d.ClipMinY-var32-var21)*c.SceneDelta/3, c.SceneDelta*10, arg3.ScrollPosition)
 											arg3.ScrollPosition -= var35
 											c.ObjGrabY += var35
 										}
 										if var32+var21+32 > pix2d.ClipMaxY && arg3.ScrollPosition < arg3.Scroll-arg3.Height {
-											var35 := (var32 + var21 + 32 - pix2d.ClipMaxY) * c.SceneDelta / 3
-											if var35 > c.SceneDelta*10 {
-												var35 = c.SceneDelta * 10
-											}
-											if var35 > arg3.Scroll-arg3.Height-arg3.ScrollPosition {
-												var35 = arg3.Scroll - arg3.Height - arg3.ScrollPosition
-											}
+											var35 := min((var32+var21+32-pix2d.ClipMaxY)*c.SceneDelta/3, c.SceneDelta*10, arg3.Scroll-arg3.Height-arg3.ScrollPosition)
 											arg3.ScrollPosition += var35
 											c.ObjGrabY -= var35
 										}
@@ -5795,10 +5783,7 @@ func (c *Client) HandlePrivateChatInput(arg2 int) {
 				// x<516 bound; the right-click region becomes the message's
 				// rendered width (capped at 450).
 				if c.MouseX > 4 && arg2-4 > var7-10 && arg2-4 <= var7+3 {
-					width := c.P12.StringWidthTag("From:  "+var10+c.MessageText[i]) + 25 // Java: width (Client.java:3765 @176a85f)
-					if width > 450 {
-						width = 450
-					}
+					width := min(c.P12.StringWidthTag("From:  "+var10+c.MessageText[i])+25, 450) // Java: width (Client.java:3765 @176a85f)
 					if c.MouseX < width+4 {
 						if c.StaffModLevel >= 1 {
 							c.MenuOption[c.MenuSize] = "Report abuse @whi@" + var10
@@ -8610,10 +8595,7 @@ func (c *Client) GameLoop() {
 	// with a 50ms-quantized time delta (cap 4095), button bit and y*765+x
 	// position packed into one word.
 	if c.MouseClickButton != 0 {
-		var13 := (c.MouseClickTime - c.PrevMousePressTime) / 50
-		if var13 > 4095 {
-			var13 = 4095
-		}
+		var13 := min((c.MouseClickTime-c.PrevMousePressTime)/50, 4095)
 		c.PrevMousePressTime = c.MouseClickTime
 		var15 := c.MouseClickY
 		if var15 < 0 {
