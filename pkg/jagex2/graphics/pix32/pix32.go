@@ -36,9 +36,12 @@ func NewPix321(width int, height int) *Pix32 {
 
 func NewPix322(imageData []byte) *Pix32 {
 	// Java uses Toolkit.createImage + MediaTracker.waitForAll + PixelGrabber to load
-	// a JPEG and grab raw ARGB pixels; those are applet-only AWT APIs. Go's stdlib
-	// image.Decode is a direct replacement and is already synchronous, so no
-	// MediaTracker wait is needed.
+	// a JPEG and grab raw ARGB pixels; those are applet-only AWT APIs. decodeJPEG
+	// gives the same pixels for what title.dat is, and image.Decode nearly the same
+	// for any other picture.
+	if p, err := decodeJPEG(imageData); err == nil {
+		return p
+	}
 	img, _, err := image.Decode(bytes.NewReader(imageData))
 	if err != nil {
 		// Java catches the exception, prints "Error converting jpg" and returns a
