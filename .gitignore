@@ -6,6 +6,7 @@
 /client
 /bin/
 *.exe
+/THIRD_PARTY_NOTICES
 
 # === Test / coverage / profiling output ===
 *.test

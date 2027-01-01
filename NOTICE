@@ -1,6 +1,10 @@
 goscape-client — third-party notices and attribution
 =====================================================
 
+The licences of the Go modules that the programs are linked with are in the file
+THIRD_PARTY_NOTICES beside this one in every release; in a checkout,
+`go run ./tools/notices ./cmd/client` writes it.
+
 goscape-client is a Go port of the RuneScape 2 client. It was produced by
 translating and cross-referencing the clients maintained by the Lost City
 project (https://github.com/LostCityRS):

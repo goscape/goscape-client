@@ -38,7 +38,7 @@ APT_PACKAGES = $(shell grep -vE '^[[:space:]]*#|^[[:space:]]*$$' .devcontainer/a
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build run test test-race test-wasm test-window vet lint fmt check-fmt check-workflows vulncheck ci setup clean wasm wasm-serve web-image
+.PHONY: help build run test test-race test-wasm test-window vet lint fmt check-fmt check-workflows check-notices vulncheck ci setup clean wasm wasm-serve web-image
 
 help: ## Display this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -133,6 +133,11 @@ check-workflows: ## Fail if a workflow runs a third-party action that is not pin
 		echo "$$unpinned"; exit 1; \
 	fi
 
+# What is released, and the texts that have to go along with it (tools/notices).
+RELEASE_TARGETS := linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64,js/wasm
+check-notices: ## Fail if a module that is linked into the client has no licence text
+	go run ./tools/notices -check -targets $(RELEASE_TARGETS) $(CMD)
+
 # Known vulnerabilities, from the Go vulnerability database, in the modules this
 # code requires and in the Go release that runs the scan. govulncheck follows
 # the call graph and reports only what the code can reach, so every finding is
@@ -145,7 +150,7 @@ GOVULNCHECK_VERSION := v1.11.0
 vulncheck: ## Scan for known vulnerabilities the code can reach (needs the network)
 	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
-ci: check-fmt check-workflows vet test-race test-wasm test-window lint ## Run the full CI gate (fmt check, workflow pins, vet, tests, lint)
+ci: check-fmt check-workflows check-notices vet test-race test-wasm test-window lint ## Run the full CI gate (fmt check, workflow pins, vet, tests, lint)
 
 setup: ## Install Linux system build dependencies (Debian/Ubuntu; uses sudo)
 	sudo apt-get update
