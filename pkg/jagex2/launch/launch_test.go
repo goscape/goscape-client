@@ -118,3 +118,10 @@ func TestConfigureLeavesHTTPClientAloneWhenUnset(t *testing.T) {
 		t.Fatal("configure overwrote HTTPClient with nil")
 	}
 }
+
+// A client whose window is closed before it has loaded, or after it could not
+// load, has little to unload. (Here and not in package client, because unloading
+// takes the package's shared state with it.)
+func TestUnload_NotLoaded(t *testing.T) {
+	client.NewClient().Unload()
+}
