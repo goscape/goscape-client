@@ -202,27 +202,36 @@ jobs:
             "${tags[@]}" -f cmd/wasmserve/Dockerfile .
 
   release:
-    # A release has everything or is not made.
     needs: [build, image]
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create the GitHub Release
+      contents: write # create the release
+      id-token: write # say to the signer who we are
+      attestations: write
     steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - name: Download all build artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          path: artifacts
+          path: dist
           merge-multiple: true
 
       - name: Generate SHA256SUMS
-        working-directory: artifacts
+        working-directory: dist
         run: sha256sum client-* > SHA256SUMS
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+      # GitHub signs that this workflow built them from this commit.
+      - name: Attest the archives
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          files: |
-            artifacts/client-*
-            artifacts/SHA256SUMS
-          fail_on_unmatched_files: true
-          generate_release_notes: true
+          subject-checksums: dist/SHA256SUMS
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: tools/release.sh "$TAG" dist/*
