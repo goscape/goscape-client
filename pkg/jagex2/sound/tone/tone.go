@@ -222,11 +222,8 @@ func (t *Tone) Generate(samples, length int) []int {
 		numFeedforward := t.Filter.CalculateCoeffs(0, float32(scale)/65536.0) // Java: var31
 		numFeedback := t.Filter.CalculateCoeffs(1, float32(scale)/65536.0)    // Java: var32
 		if samples >= numFeedforward+numFeedback {
-			sample := 0          // Java: var33
-			limit := numFeedback // Java: var34
-			if numFeedback > samples-numFeedforward {
-				limit = samples - numFeedforward
-			}
+			sample := 0                                       // Java: var33
+			limit := min(numFeedback, samples-numFeedforward) // Java: var34
 			for sample < limit {
 				filtered := tap(Buffer[sample+numFeedforward], filter.ReduceCoeffInt) // Java: var35
 				for i := 0; i < numFeedforward; i++ {                                 // Java: var36

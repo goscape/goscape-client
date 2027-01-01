@@ -1,6 +1,7 @@
 package wordfilter
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/zsrv/goscape-client/pkg/jagex2/io"
@@ -240,8 +241,8 @@ func FormatUpperCases(in []rune) {
 
 func FilterBad(in []rune) {
 	for range 2 { // passes
-		for i := len(BadWords) - 1; i >= 0; i-- {
-			Filter2(BadCombinations[i], in, BadWords[i])
+		for i, word := range slices.Backward(BadWords) {
+			Filter2(BadCombinations[i], in, word)
 		}
 	}
 }
@@ -257,8 +258,8 @@ func FilterDomains(in []rune) {
 	dot := []rune{'d', 'o', 't'}
 	Filter2(nil, filteredDot, dot)
 
-	for i := len(Domains) - 1; i >= 0; i-- {
-		FilterDomain(filteredDot, filteredAt, Domains[i], in)
+	for _, domain := range slices.Backward(Domains) {
+		FilterDomain(filteredDot, filteredAt, domain, in)
 	}
 }
 
