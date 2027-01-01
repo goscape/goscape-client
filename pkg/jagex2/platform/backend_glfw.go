@@ -31,6 +31,14 @@ type glfwBackend struct {
 	uSize   int32 // blit size in px
 
 	events []Event
+
+	// What the keys without a name of their own give is only known from the
+	// character that follows a press: the scancode of the last press, where in
+	// events it is if it may still turn out to be a character, and the
+	// character of each key by scancode, for its release.
+	pressed int
+	maybe   int
+	chars   map[int]rune
 }
 
 // Static unit-quad geometry (two triangles, CCW). aUnit ∈ {0,1}² is both the
@@ -196,7 +204,7 @@ func (b *glfwBackend) EndFrame() {
 // LockOSThread'd main goroutine — see run_native.go. No runtime import here.)
 
 func (b *glfwBackend) PollEvents() []Event {
-	b.events = b.events[:0]
+	b.events, b.maybe = b.events[:0], -1
 	glfw.PollEvents() // fires the callbacks below, appending to b.events
 	out := make([]Event, len(b.events))
 	copy(out, b.events)
@@ -237,25 +245,45 @@ func (b *glfwBackend) installCallbacks() {
 	b.win.SetFocusCallback(func(_ *glfw.Window, focused bool) {
 		b.events = append(b.events, FocusChange{Gained: focused})
 	})
-	b.win.SetCharCallback(func(_ *glfw.Window, r rune) {
-		b.events = append(b.events, CharInput{Rune: r})
+	b.win.SetCharCallback(func(_ *glfw.Window, r rune) { b.char(r) })
+	b.win.SetKeyCallback(func(_ *glfw.Window, key glfw.Key, scancode int, action glfw.Action, mods glfw.ModifierKey) {
+		b.key(key, scancode, action, mods)
 	})
-	b.win.SetKeyCallback(func(_ *glfw.Window, key glfw.Key, _ int, action glfw.Action, mods glfw.ModifierKey) {
-		down, emit := keyDownFromAction(action)
-		if !emit {
-			return
+}
+
+// key takes what GLFW says of a key. A press that gives a character is followed
+// by a call of char.
+func (b *glfwBackend) key(key glfw.Key, scancode int, action glfw.Action, mods glfw.ModifierKey) {
+	down, emit := keyDownFromAction(action)
+	if !emit {
+		return
+	}
+	k, r := glfwKeyToNeutral(key)
+	if k == KeyOther {
+		if down {
+			b.maybe = len(b.events)
+		} else {
+			r = b.chars[scancode]
 		}
-		k, r := glfwKeyToNeutral(key)
-		if k == KeyNone {
-			return
-		}
-		b.events = append(b.events, KeyPress{
-			Key:  k,
-			Rune: r,
-			Mods: glfwMods(mods),
-			Down: down,
-		})
-	})
+	}
+	if down {
+		b.pressed = scancode
+		delete(b.chars, scancode)
+	}
+	b.events = append(b.events, KeyPress{Key: k, Rune: r, Mods: glfwMods(mods), Down: down})
+}
+
+// char takes a character that was typed, the one of the last press.
+func (b *glfwBackend) char(r rune) {
+	if b.chars == nil {
+		b.chars = make(map[int]rune)
+	}
+	b.chars[b.pressed] = r
+	if b.maybe >= 0 && b.maybe == len(b.events)-1 {
+		b.events = b.events[:b.maybe]
+	}
+	b.maybe = -1
+	b.events = append(b.events, CharInput{Rune: r})
 }
 
 // keyDownFromAction maps a GLFW key action to the neutral KeyPress Down flag and
@@ -297,8 +325,8 @@ func glfwMods(m glfw.ModifierKey) Mod {
 }
 
 // glfwKeyToNeutral maps a GLFW key to a neutral Key. Letters/digits map to
-// KeyRune with the rune set (charFor resolves Shift). Returns KeyNone for keys
-// the game ignores.
+// KeyRune with the rune set (charFor resolves Shift), and keys that the game has
+// no name for to KeyOther.
 func glfwKeyToNeutral(key glfw.Key) (Key, rune) {
 	switch {
 	case key >= glfw.KeyA && key <= glfw.KeyZ:
@@ -364,5 +392,5 @@ func glfwKeyToNeutral(key glfw.Key) (Key, rune) {
 	case glfw.KeyF12:
 		return KeyF12, 0
 	}
-	return KeyNone, 0
+	return KeyOther, 0
 }
