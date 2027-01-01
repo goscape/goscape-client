@@ -9014,6 +9014,12 @@ func SetHighMem() {
 }
 
 func (c *Client) TryMove(arg0, arg1 int, arg2 bool, arg3, arg4, arg6, arg7, arg8, arg9, arg10, arg11 int) bool {
+	// DEVIATION from Java: the search starts where the player is, and outside the
+	// scene (a server can put them there) Java's first write is out of bounds,
+	// which ends the client. Here there is no way from there.
+	if arg0 < 0 || arg0 >= 104 || arg4 < 0 || arg4 >= 104 {
+		return false
+	}
 	var13 := 104
 	var14 := 104
 	for i := range var13 {
