@@ -4,7 +4,9 @@ package audio
 
 import (
 	"bytes"
+	"iter"
 	"log"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"syscall/js"
@@ -135,6 +137,7 @@ func (d *webMidiDriver) play(midData []byte, vol int) {
 	d.mu.Lock()
 	old := d.cur
 	d.cur = nil
+	d.musicalEnd = 0
 	d.mu.Unlock()
 	if old != nil {
 		old.stopAll()
@@ -187,7 +190,6 @@ func (d *webMidiDriver) running() bool {
 // startTrack makes a new stream current and feeds it: cached chunks for a
 // repeat of the cached track, or a fresh streaming render.
 func (d *webMidiDriver) startTrack(midData []byte, gen uint64) {
-	now := ac.Get("currentTime").Float()
 	s := &musicStream{}
 
 	d.mu.Lock()
@@ -196,46 +198,63 @@ func (d *webMidiDriver) startTrack(midData []byte, gen uint64) {
 		return
 	}
 	d.cur = s
-	cacheHit := d.cacheKey == string(midData) && len(d.cacheChunks) > 0
 	var cached []js.Value
-	if cacheHit {
+	if d.cacheKey == string(midData) {
 		cached = d.cacheChunks
-		d.musicalEnd = now + d.cacheSeconds
 	}
+	seconds := d.cacheSeconds
 	d.mu.Unlock()
 
-	if cacheHit {
-		d.replayChunks(s, cached, now, gen)
+	if len(cached) > 0 {
+		d.feed(s, slices.Values(cached), seconds, gen)
 		return
 	}
-	d.streamRender(s, midData, now, gen)
+	d.streamRender(s, midData, gen)
 }
 
-// replayChunks schedules already-rendered chunks gapless from startAt,
-// advancing by each chunk's own frame count. Yields between chunks
-// (single-threaded wasm) so the game loop keeps drawing; abandons if
-// superseded.
-func (d *webMidiDriver) replayChunks(s *musicStream, chunks []js.Value, startAt float64, gen uint64) {
-	at := startAt
-	for _, buf := range chunks {
+// startDelay is how far ahead of the sound that is heard a chunk is scheduled
+// when nothing precedes it. One for this very moment comes too late, and what
+// follows it would overlap with its end.
+const startDelay = 0.05
+
+// feed schedules chunks one after the other without a gap, each as soon as it
+// is there. Their time begins with the first one and not before, because what
+// makes it may take seconds (the SoundFont is loaded for the first track): the
+// browser plays a chunk whose time has passed at once, so that all the late ones
+// would sound together. When chunks come more slowly than they are played, the
+// rest moves back for the same reason. seconds is the musical length of them
+// all. Yields between chunks (single-threaded wasm) so the game loop keeps
+// drawing, and says whether it came to the end: it stops when superseded.
+func (d *webMidiDriver) feed(s *musicStream, chunks iter.Seq[js.Value], seconds float64, gen uint64) bool {
+	at, played := -1.0, 0.0
+	for buf := range chunks {
 		if d.gen.Load() != gen {
-			return // superseded: the new command stops this stream
+			return false // superseded: the new command stops this stream
+		}
+		if now := ac.Get("currentTime").Float(); at < now {
+			at = now + startDelay
+			d.mu.Lock()
+			if d.cur == s {
+				d.musicalEnd = at - played + seconds
+			}
+			d.mu.Unlock()
 		}
 		s.schedule(buf, at)
-		at += float64(buf.Get("length").Int()) / float64(SampleRate)
+		length := float64(buf.Get("length").Int()) / float64(SampleRate)
+		at += length
+		played += length
 		time.Sleep(time.Millisecond)
 	}
+	return d.gen.Load() == gen
 }
 
-// streamRender synthesizes the track chunk by chunk, scheduling each to
-// play seamlessly as it is produced (so playback starts after chunk 0), and
+// streamRender synthesizes the track chunk by chunk and feeds them to s, and
 // caches the chunk buffers for instant replay. Renders through a small
 // reusable scratch pair so the Go heap peak stays flat regardless of track
 // length; the rendered PCM lives only in the JS AudioBuffers (Go wasm
 // linear memory never shrinks, so a full-track []float32 would permanently
-// inflate it). Yields between chunks so the game loop keeps drawing.
-// Abandons if superseded.
-func (d *webMidiDriver) streamRender(s *musicStream, midData []byte, startAt float64, gen uint64) {
+// inflate it).
+func (d *webMidiDriver) streamRender(s *musicStream, midData []byte, gen uint64) {
 	sf := d.ensureSoundFont()
 	if sf == nil {
 		return
@@ -257,39 +276,29 @@ func (d *webMidiDriver) streamRender(s *musicStream, midData []byte, startAt flo
 	// midiSink.play). The second arg is meltysynth's own loop flag, false.
 	seq.Play(midiFile, false)
 
-	seconds := midiFile.GetLength().Seconds()
-	d.mu.Lock()
-	d.musicalEnd = startAt + seconds
-	d.mu.Unlock()
-
 	frames := renderFrameCount(midiFile.GetLength())
-	// One reusable chunk-sized scratch pair, not two full-track slices.
-	// Safe to reuse because f32ToJSFloat32Array copies the bytes into the
-	// JS buffer before the next Render overwrites the scratch.
-	left := make([]float32, renderChunkFrames)
-	right := make([]float32, renderChunkFrames)
 	chunks := make([]js.Value, 0, (frames+renderChunkFrames-1)/renderChunkFrames)
-	at := startAt
-	for off := 0; off < frames; off += renderChunkFrames {
-		if d.gen.Load() != gen {
-			return
+	render := func(yield func(js.Value) bool) {
+		// One reusable chunk-sized scratch pair, not two full-track slices.
+		// Safe to reuse because f32ToJSFloat32Array copies the bytes into the
+		// JS buffer before the next Render overwrites the scratch.
+		left := make([]float32, renderChunkFrames)
+		right := make([]float32, renderChunkFrames)
+		for off := 0; off < frames; off += renderChunkFrames {
+			n := min(renderChunkFrames, frames-off)
+			ls, rs := left[:n], right[:n]
+			seq.Render(ls, rs)
+			buf := ac.Call("createBuffer", ChannelCount, n, SampleRate)
+			buf.Call("copyToChannel", f32ToJSFloat32Array(ls), 0)
+			buf.Call("copyToChannel", f32ToJSFloat32Array(rs), 1)
+			chunks = append(chunks, buf)
+			if !yield(buf) {
+				return
+			}
 		}
-		n := renderChunkFrames
-		if off+n > frames {
-			n = frames - off
-		}
-		ls, rs := left[:n], right[:n]
-		seq.Render(ls, rs)
-		buf := ac.Call("createBuffer", ChannelCount, n, SampleRate)
-		buf.Call("copyToChannel", f32ToJSFloat32Array(ls), 0)
-		buf.Call("copyToChannel", f32ToJSFloat32Array(rs), 1)
-		s.schedule(buf, at)
-		chunks = append(chunks, buf)
-		at += float64(n) / float64(SampleRate)
-		time.Sleep(time.Millisecond)
 	}
-
-	if d.gen.Load() != gen {
+	seconds := midiFile.GetLength().Seconds()
+	if !d.feed(s, render, seconds, gen) {
 		return
 	}
 	d.mu.Lock()
