@@ -18,9 +18,10 @@
 # revision, :rev<N>, unless it is a pre-release.
 #
 # The stages:
-#   test    — the shared CI gate (ci-gate.yml: `make ci`). Blocks the build, so
-#             a tag that fails fmt/vet/test/lint can never publish artifacts.
-#   build   — matrix over 6 native runners; each builds, archives, and uploads
+#   test    — the shared CI gate (ci-gate.yml: `make ci`, the image started, a
+#             Mac and Windows compiled). Blocks the build, so a tag that fails
+#             any of it can never publish artifacts.
+#   build   — matrix over 5 native runners; each builds, archives, and uploads
 #             its target as a workflow artifact.
 #   image   — builds and pushes the image, for amd64 and arm64.
 #   release — downloads all artifacts, writes SHA256SUMS, creates the Release.
@@ -168,7 +169,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Nothing of the image runs during the build, so no emulator is needed.
+      # The gate has started this same image and seen that the client in it runs.
+      # Nothing of it runs during the build, so no emulator is needed.
       - name: Build and push
         shell: bash
         env:
