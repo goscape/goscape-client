@@ -8218,7 +8218,9 @@ func (c *Client) Unload() {
 		c.MouseTracking.Active.Store(false)
 	}
 	c.MouseTracking = nil
-	c.OnDemand.Stop() // Java: Client.java:1911-1912 @2e62978
+	if c.OnDemand != nil { // nil in a client that was closed before it had loaded
+		c.OnDemand.Stop() // Java: Client.java:1911-1912 @2e62978
+	}
 	c.OnDemand = nil
 	c.Out = nil
 	c.Login = nil
