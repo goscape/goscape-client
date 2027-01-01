@@ -533,6 +533,10 @@ func (c *Client) RunShell() {
 	c.initScreenSize()
 	c.DrawProgress("Loading...", 0)
 	c.Load()
+	if c.Replay != nil {
+		// There is nobody to log in.
+		c.LoginFunc("", "", true)
+	}
 
 	var3 := 0
 	var4 := 256
@@ -595,10 +599,12 @@ func (c *Client) RunShell() {
 		}
 		var5 = max(var5, c.MinDel)
 		time.Sleep(time.Duration(var5) * time.Millisecond)
+		if c.Replay != nil {
+			c.replayLoops()
+			var6 = 256
+		}
 		for var6 < 256 {
-			c.Loop() // Java: this.loop() (GameShell.java:205 @2e62978) — 254 rename of update()
-			c.MouseClickButton = 0
-			c.KeyQueueReadPos = c.KeyQueueWritePos
+			c.shellLoop()
 			var6 += var4
 		}
 		var6 &= 0xFF
@@ -644,4 +650,11 @@ func (c *Client) shellDebug(ntime int64, opos, ratio, count, del int) {
 	fmt.Println("fps:" + strconv.Itoa(c.Fps) + " ratio:" + strconv.Itoa(ratio) + " count:" + strconv.Itoa(count))
 	fmt.Println("del:" + strconv.Itoa(del) + " deltime:" + strconv.Itoa(c.DelTime) + " mindel:" + strconv.Itoa(c.MinDel))
 	fmt.Println("intex:0 opos:" + strconv.Itoa(opos))
+}
+
+// shellLoop runs one loop of the game and takes the input it has seen for done.
+func (c *Client) shellLoop() {
+	c.Loop() // Java: this.loop() (GameShell.java:205 @2e62978) — 254 rename of update()
+	c.MouseClickButton = 0
+	c.KeyQueueReadPos = c.KeyQueueWritePos
 }

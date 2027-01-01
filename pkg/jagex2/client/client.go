@@ -621,6 +621,10 @@ type Client struct {
 	NextMidiSong         int // Java: nextMidiSong (Client.java)
 	MembersAccount       int // Java: membersAccount (Client.java)
 	MainOverlayLayerID   int // Java: viewportOverlayInterfaceId (Client.java) — WS2-followup: render viewportOverlay in DrawScene (Java Client.java:6555-6557)
+
+	// Replay, when set, makes the client show a recorded session instead of
+	// playing (replay.go). Set it before RunShell. Java: no equivalent.
+	Replay *Replay
 }
 
 func NewClient() *Client {
@@ -6000,11 +6004,17 @@ func (c *Client) SaveWave(arg0 []byte, arg1 int) bool {
 	if arg1 > 2000000 {
 		return false
 	}
+	if c.quiet() {
+		return true
+	}
 	audio.PlayWave(arg0[:arg1])
 	return true
 }
 
 func (c *Client) ReplayWave() bool {
+	if c.quiet() {
+		return true
+	}
 	audio.ReplayWave()
 	return true
 }
@@ -7445,13 +7455,13 @@ func (c *Client) LoginFunc(arg0 string, arg1 string, arg2 bool) {
 	// offset is not ported; instead the full game-server port comes from the
 	// -world-server flag via clientextras.WorldPort (default 43594). See
 	// cmd/client/main.go.
-	conn, err := c.OpenSocket(clientextras.WorldPort)
+	stream, err := c.connect()
 	if err != nil {
 		c.LoginMessage0 = ""
 		c.LoginMessage1 = "Error connecting to server."
 		return
 	}
-	c.Stream = clientstream.NewClientStream(conn)
+	c.Stream = stream
 	// Java: Client.login (Client.java:2602-2619). Prefix + 8 dummy reads + reply gate.
 	username37 := jstring.ToBase37(arg0) // Java: username37 (Client.java:2602)
 	loginServer := int(username37 >> 16 & 0x1F)
@@ -7512,11 +7522,7 @@ func (c *Client) LoginFunc(arg0 string, arg1 string, arg2 bool) {
 			c.Login.P4(c.JagChecksum[i])
 		}
 		c.Login.PData(c.Out.Data, c.Out.Pos, 0)
-		c.Out.Random = io.NewIsaac(var4)
-		for i := range 4 {
-			var4[i] += 50
-		}
-		c.RandomIn = io.NewIsaac(var4)
+		c.seedCiphers(var4)
 		if err := c.Stream.Write(c.Login.Data, c.Login.Pos, 0); err != nil {
 			c.LoginMessage0 = ""
 			c.LoginMessage1 = "Error connecting to server."
@@ -8694,16 +8700,11 @@ func (c *Client) AddMapAnim() {
 }
 
 func (c *Client) GetCodeBase() string {
-	// Java: getCodeBase() (deob/client.java:7618-7628) — applet API. The URL is
-	// platform-specific (see codebase_native.go / codebase_js.go): the native
-	// standalone build returns the configured -ondemand-server base URL
-	// (clientextras.OndemandBaseURL; default http://127.0.0.1:8080; Java's
-	// frame!=null STANDALONE branch), while the js/wasm browser build returns
-	// the page's own origin so cache fetches are same-origin — matching the
-	// applet's document-base semantics (frame==null branch) and the Client-TS
-	// relative-path fetches, and pairing with signlink.ConfigureTransport, which
-	// derives the WebSocket target from the same window.location.
-	return codeBaseURL()
+	// Java: getCodeBase() (deob/client.java:7618-7628) — applet API. Here it is
+	// what -ondemand-server says (Java's frame!=null STANDALONE branch) or, in a
+	// browser, the page's own origin (the frame==null branch), unless the page
+	// chose otherwise; see signlink.ConfigureTransport.
+	return clientextras.OndemandBaseURL
 }
 
 // SetHighMem is Java: setHighMemory (deob/client.java:7632).
@@ -9510,6 +9511,11 @@ func (c *Client) GetNpcPosOldVis(arg1 *io.Packet) {
 // GetParameter (applet HTML <param>) intentionally not ported: Go client takes config from CLI args / clientextras.
 
 func (c *Client) TryReconnect() {
+	if c.Replay != nil {
+		// Nobody to connect to: a recording with a gap in it goes on after it.
+		c.PacketCycle = 0
+		return
+	}
 	if c.PendingLogout > 0 {
 		c.Logout()
 		return

@@ -40,6 +40,10 @@ The `main` goroutine flow (from `main.go`):
 1. `signlink.StartPriv()` — runs in a goroutine; handles filesystem, networking, DNS, MIDI, and wave audio via a polling loop
 2. `platform.Main(w, h, title, fn)` (from `main.go`) — owns the threading model and builds the window backend via the `platform` seam (native: GLFW + go-gl; browser: syscall/js + WebGL). Inside its loop closure it calls `client.NewClient()` then `client.RunShell()`, which is the main game loop
 
+`client.Client.Replay` (`pkg/jagex2/client/replay.go`, given through `launch.Options`) makes a client show a recorded session instead of playing: no title screen, no connection, and the recording's clock instead of the real one. It is nil in `cmd/client`. Its type is the same on every revision branch, so that one viewer's source builds with each; `replayGreeting` is what differs.
+
+In a browser the client takes its addresses from the page (`signlink.ConfigureTransport`), unless whoever embeds it chose a transport other than TCP.
+
 ### Package Layout (`pkg/jagex2/`)
 
 | Package | Purpose |

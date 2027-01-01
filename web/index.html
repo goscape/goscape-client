@@ -18,7 +18,7 @@
 		// argv: program name + the client's CLI args, taken from ?argv=...
 		// (space-separated), defaulting to a sensible local run. wasmserve's
 		// log prints an example URL. window.location drives the WebSocket /
-		// cache origin (see signlink.ConfigureTransport, codebase_js.go).
+		// cache origin (see signlink.ConfigureTransport).
 		const params = new URLSearchParams(window.location.search);
 		const argv = (params.get("argv") || "-node-id 10 -mem high -world-type members").split(/\s+/).filter(Boolean);
 		const go = new Go();
