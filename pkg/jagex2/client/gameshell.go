@@ -497,10 +497,6 @@ func (c *Client) RunShell() {
 				return
 			}
 		}
-		for _, ev := range platform.Active.PollEvents() {
-			c.dispatchInputEvent(ev)
-		}
-
 		var8 := var4
 		var9 := var5
 		var4 = 300
@@ -533,6 +529,11 @@ func (c *Client) RunShell() {
 		}
 		var5 = max(var5, c.MinDel)
 		time.Sleep(time.Duration(var5) * time.Millisecond)
+		// What was clicked and typed during the sleep is for the loop that
+		// follows, as in Java, where AWT's thread reports it meanwhile.
+		for _, ev := range platform.Active.PollEvents() {
+			c.dispatchInputEvent(ev)
+		}
 		if c.Replay != nil {
 			c.replayLoops()
 			var6 = 256
