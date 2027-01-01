@@ -1,6 +1,10 @@
 package wordfilter
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/zsrv/goscape-client/pkg/jagex2/io"
+)
 
 // TestIndexOfRunesFrom verifies the Java String.indexOf(String, int) semantics
 // implemented over rune slices.
@@ -56,4 +60,21 @@ func TestFilterAllowlistRestoresMaskedWords(t *testing.T) {
 	if got != "cook and cook" {
 		t.Errorf("Filter(\"cook and cook\") = %q, want %q", got, "cook and cook")
 	}
+}
+
+// TestReadFragments: a number of fragments that cannot be is refused before
+// there is room for them.
+func TestReadFragments(t *testing.T) {
+	before := Fragments
+	t.Cleanup(func() { Fragments = before })
+	ReadFragments(io.NewPacket([]byte{0, 0, 0, 2, 1, 2, 3, 4}))
+	if len(Fragments) != 2 || Fragments[0] != 0x102 || Fragments[1] != 0x304 {
+		t.Errorf("read %v", Fragments)
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("no panic")
+		}
+	}()
+	ReadFragments(io.NewPacket([]byte{0x7F, 0xFF, 0xFF, 0xFF, 1, 2}))
 }

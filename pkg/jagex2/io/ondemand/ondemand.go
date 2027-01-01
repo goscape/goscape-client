@@ -507,8 +507,8 @@ func (od *OnDemand) Message() string {
 // DEVIATION: Java inflates into a fixed byte[65000] and throws
 // RuntimeException("buffer overflow!") once 65000 bytes have been produced,
 // and RuntimeException("error unzipping") on a corrupt stream
-// (OnDemand.java:319-333 @32f3062) — both uncaught on the game thread. Go has
-// no size cap and hands a corrupt entry on with nil data.
+// (OnDemand.java:319-333 @32f3062) — both uncaught on the game thread. Go hands
+// either on without its data.
 func (od *OnDemand) Cycle() *OnDemandRequest {
 	n := od.completed.PopFront()
 	if n == nil {
@@ -535,8 +535,9 @@ func (od *OnDemand) Cycle() *OnDemandRequest {
 	}
 	defer func() { _ = gz.Close() }()
 
-	decoded, err := io.ReadAll(gz)
-	if err != nil {
+	// An array that is full has overflowed in Java, whatever comes after.
+	decoded, err := io.ReadAll(io.LimitReader(gz, 65000))
+	if err != nil || len(decoded) == 65000 {
 		r.Data = nil
 		return r
 	}
