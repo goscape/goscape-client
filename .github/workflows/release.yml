@@ -234,4 +234,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: tools/release.sh "$TAG" dist/*
+        run: tools/release.sh "$TAG" dist/client-* dist/SHA256SUMS
