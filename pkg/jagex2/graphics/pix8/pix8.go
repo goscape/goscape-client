@@ -7,6 +7,10 @@ import (
 	"github.com/zsrv/goscape-client/pkg/jagex2/io"
 )
 
+// maxPixels is more than any picture of the game has. What says that it is
+// larger is broken, and Java's heap has no room for it.
+const maxPixels = 1 << 24
+
 type Pix8 struct {
 	// these short field names are authentic to native
 
@@ -91,7 +95,7 @@ func (p *Pix8) HalveSize() {
 	p.OWi /= 2
 	p.OHi /= 2
 
-	pixels := make([]byte, p.OWi*p.OHi)
+	pixels := make([]byte, checkPixels(p.OWi*p.OHi))
 	i := 0
 	for y := range p.Hi {
 		for x := range p.Wi {
@@ -113,7 +117,7 @@ func (p *Pix8) Trim() {
 		return
 	}
 
-	pixels := make([]byte, p.OWi*p.OHi)
+	pixels := make([]byte, checkPixels(p.OWi*p.OHi))
 	i := 0
 	for y := range p.Hi {
 		for x := range p.Wi {
@@ -283,4 +287,12 @@ func (p *Pix8) Plot(arg0 []int, arg1 int, arg2 int, arg3 []byte, arg4 int, arg6 
 		arg7 += arg8
 		arg1 += arg2
 	}
+}
+
+// checkPixels is the number of a picture's pixels, when it can be.
+func checkPixels(n int) int {
+	if n > maxPixels {
+		panic(fmt.Sprintf("pix8: a picture of %d pixels", n))
+	}
+	return n
 }
