@@ -485,6 +485,10 @@ func (c *Client) RunShell() {
 	c.initScreenSize()
 	c.MessageBox("Loading...", 0)
 	c.Load()
+	if c.Replay != nil {
+		// There is nobody to log in.
+		c.LoginFunc("", "", true)
+	}
 
 	var3 := 0
 	var4 := 256
@@ -547,10 +551,12 @@ func (c *Client) RunShell() {
 		}
 		var5 = max(var5, c.MinDel)
 		time.Sleep(time.Duration(var5) * time.Millisecond)
+		if c.Replay != nil {
+			c.replayLoops()
+			var6 = 256
+		}
 		for var6 < 256 {
-			c.Loop() // Java: this.loop() (GameShell.java:205 @2e62978) — 254 rename of update()
-			c.MouseClickButton = 0
-			c.KeyQueueReadPos = c.KeyQueueWritePos
+			c.shellLoop()
 			var6 += var4
 		}
 		var6 &= 0xFF
@@ -578,6 +584,13 @@ func (c *Client) RunShell() {
 	if c.State == -1 || platform.Active.ShouldClose() {
 		c.Shutdown()
 	}
+}
+
+// shellLoop runs one loop of the game and takes the input it has seen for done.
+func (c *Client) shellLoop() {
+	c.Loop() // Java: this.loop() (GameShell.java:205 @2e62978) — 254 rename of update()
+	c.MouseClickButton = 0
+	c.KeyQueueReadPos = c.KeyQueueWritePos
 }
 
 // shellDebug prints the run loop's timing state, the second half of the
