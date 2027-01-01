@@ -1,19 +1,22 @@
 # Reusable CI gate for goscape-client.
 #
-# Runs `make ci` (gofmt check, workflow pins, go vet, race tests,
-# golangci-lint) and then `make vulncheck` (known vulnerabilities) INSIDE the
-# devcontainer image, so every caller shares one toolchain and one
+# Runs `make ci` (gofmt check, workflow pins, licence texts, go vet, the browser
+# build, tests, golangci-lint) and then `make vulncheck` (known vulnerabilities)
+# INSIDE the devcontainer image, so every caller shares one toolchain and one
 # system-dependency set (.devcontainer/apt-packages.txt) — important for a
 # CGO project whose build links native libraries.
+#
+# Beside it, the browser client's image is built and started, and the client is
+# compiled on a Mac and on Windows, which needs those systems' own libraries.
 #
 # Called by:
 #   - ci.yml      on push / pull_request
 #   - release.yml as the test gate before building release artifacts
 #
-# Scope: headless build/test/lint only. The client is never *run* here.
+# Scope: headless build/test/lint only. The game is never *played* here.
 #
-# Security: the only ${{ }} uses are runner.os / hashFiles (trusted). No run:
-# step interpolates untrusted input.
+# Security: the only ${{ }} uses are runner.os / hashFiles / matrix (trusted). No
+# run: step interpolates untrusted input.
 name: CI gate
 
 on:
@@ -88,3 +91,43 @@ jobs:
             -e GIT_CONFIG_VALUE_0=/work \
             goscape-client-dev:ci \
             make vulncheck
+
+  # The image as a release publishes it, started: see tools/web-image-check.sh.
+  web-image:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build the image
+        run: make web-image OCI=docker
+
+      - name: See that it serves the client
+        run: make web-image-check OCI=docker
+
+  # What a release builds for these systems is compiled for the first time here
+  # and not when the release is made. go vet compiles the tests, too.
+  other-systems:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          check-latest: true
+          cache: true
+
+      - name: Compile
+        shell: bash
+        env:
+          CGO_ENABLED: "1"
+        run: |
+          go vet ./...
+          go build -o "$RUNNER_TEMP/" ./cmd/client
