@@ -10,6 +10,7 @@ type Isaac struct {
 	a     uint32
 	b     uint32
 	c     uint32
+	noop  bool // see NewNoopIsaac
 }
 
 func NewIsaac(seed [4]int) *Isaac { // changed uint32 to int for easier func usage
@@ -24,7 +25,15 @@ func NewIsaac(seed [4]int) *Isaac { // changed uint32 to int for easier func usa
 	return isaac
 }
 
+// NewNoopIsaac returns a cipher whose every value is 0, so that what it is
+// used on stays as it is: for opcodes that are not enciphered, those of a
+// recorded session. Java: no equivalent.
+func NewNoopIsaac() *Isaac { return &Isaac{noop: true} }
+
 func (is *Isaac) TakeNextValue() int32 {
+	if is.noop {
+		return 0
+	}
 	c := is.count
 	is.count--
 	if c == 0 {

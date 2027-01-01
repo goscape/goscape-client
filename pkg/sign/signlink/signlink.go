@@ -214,7 +214,7 @@ func Run() {
 			// Java: signlink.openurl dispatches to applet.getCodeBase() (signlink.java).
 			// Go is always standalone, so we construct the URL inline against the
 			// configured port offset.
-			resp, err := clientextras.HTTPClient.Get(urlBase() + "/" + urlReq)
+			resp, err := clientextras.HTTPClient.Get(clientextras.OndemandBaseURL + "/" + urlReq)
 			var body []byte
 			if err == nil {
 				// Java: URL.openStream() throws on non-2xx; the catch block
