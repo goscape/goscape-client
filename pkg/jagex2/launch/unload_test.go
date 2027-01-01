@@ -1,6 +1,7 @@
-package client
+package launch
 
 import (
+	"github.com/zsrv/goscape-client/pkg/jagex2/client"
 	"testing"
 
 	"github.com/zsrv/goscape-client/pkg/jagex2/io/ondemand"
@@ -12,7 +13,7 @@ import (
 // on-demand loader, left it running and referenced. Checked by READING the
 // Java; the Go side is run here.
 func TestUnloadReleasesOnDemand(t *testing.T) {
-	c := NewClient()
+	c := client.NewClient()
 	od := &ondemand.OnDemand{}
 	c.OnDemand = od
 	c.Unload()
@@ -21,6 +22,6 @@ func TestUnloadReleasesOnDemand(t *testing.T) {
 	}
 
 	// Unload before load created the loader must not panic.
-	c = NewClient()
+	c = client.NewClient()
 	c.Unload()
 }
