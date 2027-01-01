@@ -10178,42 +10178,55 @@ func (c *Client) OnDemandLoop() {
 		if req == nil {
 			return
 		}
-		switch {
-		case req.Archive == 0:
-			model.Unpack(req.File, req.Data)
-			if c.OnDemand.GetModelFlags(req.File)&0x62 != 0 {
-				c.RedrawSidebar = true
-				if c.ChatComId != -1 {
-					c.RedrawChatback = true
-				}
-			}
-		case req.Archive == 1 && req.Data != nil:
-			animframe.Unpack(req.Data)
-		case req.Archive == 2 && c.MidiSong == req.File && req.Data != nil:
-			// Java: this.saveMidi(this.midiFading, req.data) (Client.java:2445).
-			c.SaveMidi(c.MidiFading, req.Data)
-		case req.Archive == 3 && c.SceneState == 1:
-			// Java: Client.updateOnDemand (Client.java:2448-2467).
-			for i := range len(c.SceneMapLandData) {
-				if c.SceneMapLandFile[i] == req.File {
-					c.SceneMapLandData[i] = req.Data
-					if req.Data == nil {
-						c.SceneMapLandFile[i] = -1
-					}
-					break
-				}
-				if c.SceneMapLocFile[i] == req.File {
-					c.SceneMapLocData[i] = req.Data
-					if req.Data == nil {
-						c.SceneMapLocFile[i] = -1
-					}
-					break
-				}
-			}
-		case req.Archive == 93 && c.OnDemand.HasMapLocFile(req.File):
-			// Java: Client.updateOnDemand (Client.java:2469).
-			clientbuild.PrefetchLocations(io.NewPacket(req.Data), c.OnDemand)
+		c.takeFile(req)
+	}
+}
+
+// takeFile does with a file of the on-demand server what it is for.
+//
+// DEVIATION: a broken one is left out. Java's client thread ends with the
+// exception, as it does in guarded.
+func (c *Client) takeFile(req *ondemand.OnDemandRequest) {
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("client: file %d of archive %d is broken: %v", req.File, req.Archive, r)
 		}
+	}()
+	switch {
+	case req.Archive == 0:
+		model.Unpack(req.File, req.Data)
+		if c.OnDemand.GetModelFlags(req.File)&0x62 != 0 {
+			c.RedrawSidebar = true
+			if c.ChatComId != -1 {
+				c.RedrawChatback = true
+			}
+		}
+	case req.Archive == 1 && req.Data != nil:
+		animframe.Unpack(req.Data)
+	case req.Archive == 2 && c.MidiSong == req.File && req.Data != nil:
+		// Java: this.saveMidi(this.midiFading, req.data) (Client.java:2445).
+		c.SaveMidi(c.MidiFading, req.Data)
+	case req.Archive == 3 && c.SceneState == 1:
+		// Java: Client.updateOnDemand (Client.java:2448-2467).
+		for i := range len(c.SceneMapLandData) {
+			if c.SceneMapLandFile[i] == req.File {
+				c.SceneMapLandData[i] = req.Data
+				if req.Data == nil {
+					c.SceneMapLandFile[i] = -1
+				}
+				break
+			}
+			if c.SceneMapLocFile[i] == req.File {
+				c.SceneMapLocData[i] = req.Data
+				if req.Data == nil {
+					c.SceneMapLocFile[i] = -1
+				}
+				break
+			}
+		}
+	case req.Archive == 93 && c.OnDemand.HasMapLocFile(req.File):
+		// Java: Client.updateOnDemand (Client.java:2469).
+		clientbuild.PrefetchLocations(io.NewPacket(req.Data), c.OnDemand)
 	}
 }
 
