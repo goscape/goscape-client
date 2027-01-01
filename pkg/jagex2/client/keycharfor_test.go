@@ -37,4 +37,19 @@ func TestCharFor(t *testing.T) {
 	if got := charFor(platform.KeyPress{Key: platform.KeyLeft}); got != 65535 {
 		t.Errorf("named key char = %d, want 65535", got)
 	}
+	if got := charFor(platform.KeyPress{Key: platform.KeyOther}); got != 65535 {
+		t.Errorf("Caps Lock = %d, want 65535", got)
+	}
+	if got := charFor(platform.KeyPress{Key: platform.KeyOther, Rune: '/', Mods: platform.ModShift}); got != '/' {
+		t.Errorf("a slash typed with Shift = %d, want the slash itself, %d", got, '/')
+	}
+	if got := charFor(platform.KeyPress{Key: platform.KeyEscape}); got != 27 {
+		t.Errorf("Escape = %d, want 27", got)
+	}
+	if got := charFor(platform.KeyPress{Key: platform.KeyRune, Rune: 'C', Mods: platform.ModCtrl}); got != 3 {
+		t.Errorf("Ctrl and C = %d, want the control character 3", got)
+	}
+	if got := charFor(platform.KeyPress{Key: platform.KeyRune, Rune: 'Q', Mods: platform.ModCtrl | platform.ModAlt}); got != 'q' {
+		t.Errorf("AltGr and Q = %d, want %d", got, 'q')
+	}
 }

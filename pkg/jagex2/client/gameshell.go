@@ -436,6 +436,9 @@ func charFor(e platform.KeyPress) int {
 		// (audit client-shell-01).
 		return 27
 	}
+	if e.Key == platform.KeyOther && e.Rune != 0 {
+		return int(e.Rune) // the character as it was typed
+	}
 	if e.Key != platform.KeyRune {
 		// Java: arg0.getKeyChar() returns KeyEvent.CHAR_UNDEFINED ('￿' = 65535)
 		// for keys with no character (Shift/Alt/Caps/etc). handleKey's `var3 < 30`
@@ -445,6 +448,9 @@ func charFor(e platform.KeyPress) int {
 		return 65535
 	}
 	r := e.Rune
+	if r >= 'A' && r <= 'Z' && e.Mods.Has(platform.ModCtrl) && !e.Mods.Has(platform.ModAlt) {
+		return int(r - 'A' + 1) // Java: getKeyChar() gives a control character, which handleKey drops
+	}
 	shift := e.Mods.Has(platform.ModShift)
 	switch {
 	case r >= 'A' && r <= 'Z':

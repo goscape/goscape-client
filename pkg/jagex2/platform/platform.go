@@ -97,6 +97,7 @@ const (
 	KeyF10
 	KeyF11
 	KeyF12
+	KeyOther // any other key; see KeyPress
 )
 
 // Event is a neutral input event produced by a Backend and consumed by the
@@ -115,9 +116,11 @@ type MouseButton struct {
 // MouseCross reports the cursor entering (true) or leaving (false) the window.
 type MouseCross struct{ Entered bool }
 
-// KeyPress reports a non-text key press/release. For KeyRune, Rune holds the
-// physical letter/digit ('A'..'Z', '0'..'9') and Mods the modifier state, so
-// charFor can resolve the typed character; for named keys Rune is 0.
+// KeyPress reports a key going down or up. For KeyRune, Rune holds the physical
+// letter/digit ('A'..'Z', '0'..'9') and Mods the modifier state, so charFor can
+// resolve the typed character; for named keys Rune is 0. A KeyOther that gives a
+// character goes down with a CharInput alone, and comes up with that character as
+// its Rune; one that gives none (Caps Lock, Insert) does both with a Rune of 0.
 type KeyPress struct {
 	Key  Key
 	Rune rune
