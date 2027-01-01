@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"math"
 	"syscall/js"
 )
 
@@ -38,6 +39,7 @@ type webglBackend struct {
 	cUnsignedByte   js.Value
 
 	events []Event
+	held   int       // the mouse buttons that were pressed on the canvas and are still down, a bit for each
 	funcs  []js.Func // retained so the GC doesn't collect live listeners
 }
 
@@ -117,7 +119,7 @@ func newJSBackend(width, height int, title string) Backend {
 	gl.Call("disable", gl.Get("DEPTH_TEST"))
 	gl.Call("disable", gl.Get("BLEND"))
 	gl.Call("clearColor", 0, 0, 0, 1)
-	b.installListeners()
+	b.installListeners(js.Global())
 	return b
 }
 
@@ -221,29 +223,52 @@ func (b *webglBackend) on(target js.Value, event string, fn func(e js.Value)) {
 	target.Call("addEventListener", event, f)
 }
 
-func (b *webglBackend) installListeners() {
-	win := js.Global()
-	// Mouse: coordinates are canvas-relative via offsetX/offsetY.
-	b.on(b.canvas, "mousemove", func(e js.Value) {
-		b.events = append(b.events, MouseMove{X: e.Get("offsetX").Int(), Y: e.Get("offsetY").Int()})
-	})
+// at is the game's pixel under the mouse. The page may show the canvas larger or
+// smaller than the game is, and the mouse may be outside it while a button is
+// held, left of 0 or beyond the game's size then.
+func (b *webglBackend) at(e js.Value) (x, y int) {
+	r := b.canvas.Call("getBoundingClientRect")
+	in := func(at, from, size string, game int) int {
+		shown := r.Get(size).Float()
+		if shown == 0 {
+			return -1
+		}
+		return int(math.Floor((e.Get(at).Float() - r.Get(from).Float()) * float64(game) / shown))
+	}
+	return in("clientX", "left", "width", b.w), in("clientY", "top", "height", b.h)
+}
+
+func (b *webglBackend) mouseButton(e js.Value, pressed bool) {
+	button := 1
+	if e.Get("button").Int() == 2 {
+		button = 2
+	}
+	x, y := b.at(e)
+	b.events = append(b.events, MouseButton{X: x, Y: y, Button: button, Pressed: pressed})
+}
+
+func (b *webglBackend) installListeners(win js.Value) {
+	move := func(e js.Value) {
+		x, y := b.at(e)
+		b.events = append(b.events, MouseMove{X: x, Y: y})
+	}
+	b.on(b.canvas, "mousemove", move)
 	b.on(b.canvas, "mousedown", func(e js.Value) {
-		button := 1
-		if e.Get("button").Int() == 2 {
-			button = 2
-		}
-		b.events = append(b.events, MouseButton{
-			X: e.Get("offsetX").Int(), Y: e.Get("offsetY").Int(), Button: button, Pressed: true,
-		})
+		b.held |= 1 << e.Get("button").Int()
+		b.mouseButton(e, true)
 	})
-	b.on(b.canvas, "mouseup", func(e js.Value) {
-		button := 1
-		if e.Get("button").Int() == 2 {
-			button = 2
+	// A button that was pressed on the canvas is the game's until it is let go,
+	// wherever that is, as in Java: AWT tells the component that was pressed.
+	b.on(win, "mousemove", func(e js.Value) {
+		if b.held != 0 && !e.Get("target").Equal(b.canvas) {
+			move(e)
 		}
-		b.events = append(b.events, MouseButton{
-			X: e.Get("offsetX").Int(), Y: e.Get("offsetY").Int(), Button: button, Pressed: false,
-		})
+	})
+	b.on(win, "mouseup", func(e js.Value) {
+		if bit := 1 << e.Get("button").Int(); b.held&bit != 0 {
+			b.held &^= bit
+			b.mouseButton(e, false)
+		}
 	})
 	b.on(b.canvas, "mouseenter", func(e js.Value) { b.events = append(b.events, MouseCross{Entered: true}) })
 	b.on(b.canvas, "mouseleave", func(e js.Value) { b.events = append(b.events, MouseCross{Entered: false}) })
@@ -252,26 +277,43 @@ func (b *webglBackend) installListeners() {
 	// Focus.
 	b.on(win, "focus", func(e js.Value) { b.events = append(b.events, FocusChange{Gained: true}) })
 	b.on(win, "blur", func(e js.Value) { b.events = append(b.events, FocusChange{Gained: false}) })
-	// Keys on the window: keydown emits KeyPress (+ CharInput for printable
-	// keys); keyup emits KeyPress release.
-	b.on(win, "keydown", func(e js.Value) {
-		k, r := jsKeyToNeutral(e.Get("code").String())
-		mods := jsMods(e)
-		if k != KeyNone {
-			e.Call("preventDefault")
-			b.events = append(b.events, KeyPress{Key: k, Rune: r, Mods: mods, Down: true})
-		}
-		key := e.Get("key").String()
-		if rs := []rune(key); len(rs) == 1 {
-			b.events = append(b.events, CharInput{Rune: rs[0]})
-		}
-	})
+	// Keys on the window: see KeyPress for what is a KeyPress and what a
+	// CharInput.
+	b.on(win, "keydown", b.keyDown)
 	b.on(win, "keyup", func(e js.Value) {
 		k, r := jsKeyToNeutral(e.Get("code").String())
-		if k != KeyNone {
-			b.events = append(b.events, KeyPress{Key: k, Rune: r, Mods: jsMods(e), Down: false})
+		if k == KeyOther {
+			r = jsChar(e)
 		}
+		b.events = append(b.events, KeyPress{Key: k, Rune: r, Mods: jsMods(e), Down: false})
 	})
+}
+
+func (b *webglBackend) keyDown(e js.Value) {
+	code := e.Get("code").String()
+	k, r := jsKeyToNeutral(code)
+	char, mods := jsChar(e), jsMods(e)
+	// The game has every key it knows or that gives a character, whatever the
+	// browser would do with it: / and ' open the quick find of Firefox, and
+	// space scrolls. Only the full screen and the developer tools stay the
+	// browser's, as with Client-TS (CanvasEnabledKeys).
+	if code != "F11" && code != "F12" && (k != KeyOther || char != 0) {
+		e.Call("preventDefault")
+	}
+	if k != KeyOther || char == 0 {
+		b.events = append(b.events, KeyPress{Key: k, Rune: r, Mods: mods, Down: true})
+	}
+	if char != 0 && !isCommand(char, mods) {
+		b.events = append(b.events, CharInput{Rune: char})
+	}
+}
+
+// jsChar is the character that a key gives, 0 for none.
+func jsChar(e js.Value) rune {
+	if rs := []rune(e.Get("key").String()); len(rs) == 1 {
+		return rs[0]
+	}
+	return 0
 }
 
 func jsMods(e js.Value) Mod {
@@ -292,8 +334,8 @@ func jsMods(e js.Value) Mod {
 }
 
 // jsKeyToNeutral maps a KeyboardEvent.code to a neutral Key. Letters/digits map
-// to KeyRune with the rune (charFor resolves Shift). Returns KeyNone for keys
-// the game ignores.
+// to KeyRune with the rune (charFor resolves Shift), and keys that the game has no
+// name for to KeyOther.
 func jsKeyToNeutral(code string) (Key, rune) {
 	if len(code) == 4 && code[:3] == "Key" { // "KeyA".."KeyZ"
 		return KeyRune, rune(code[3])
@@ -359,5 +401,5 @@ func jsKeyToNeutral(code string) (Key, rune) {
 	case "F12":
 		return KeyF12, 0
 	}
-	return KeyNone, 0
+	return KeyOther, 0
 }
