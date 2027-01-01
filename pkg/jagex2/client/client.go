@@ -7711,7 +7711,9 @@ func (c *Client) Unload() {
 	c.StopMidi()
 	// Java: mouseTracking.active=false / mouseTracking=null (Client.java:
 	// 2015-2018) — MouseTracking is an intentionally unported deob artifact.
-	c.OnDemand.Stop() // Java: Client.java:2020-2021
+	if c.OnDemand != nil { // nil in a client that was closed before it had loaded
+		c.OnDemand.Stop() // Java: Client.java:2020-2021
+	}
 	c.OnDemand = nil
 	c.Out = nil
 	c.Login = nil
