@@ -38,7 +38,7 @@ APT_PACKAGES = $(shell grep -vE '^[[:space:]]*#|^[[:space:]]*$$' .devcontainer/a
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build run test test-race test-wasm test-window vet lint fmt check-fmt check-workflows check-notices vulncheck ci setup clean wasm wasm-serve web-image
+.PHONY: help build run test test-race test-wasm test-window vet vet-wasm lint fmt check-fmt check-workflows check-notices vulncheck ci setup clean wasm wasm-serve web-image web-image-check
 
 help: ## Display this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -78,6 +78,9 @@ web-image: ## Build the browser client as a container image (OCI=docker for Dock
 		--build-arg GIT_REVISION=$(GIT_REVISION) \
 		--build-arg GIT_BRANCH=$(GIT_BRANCH) .
 
+web-image-check: ## Start the browser client's image and see that it serves a client that runs
+	OCI=$(OCI) tools/web-image-check.sh $(WEB_IMAGE)
+
 test: ## Run unit tests
 	go test $(GO_FLAGS) ./...
 
@@ -98,6 +101,9 @@ test-window: ## Run the tests of the native window, under Xvfb
 
 vet: ## Run go vet
 	go vet $(GO_FLAGS) ./...
+
+vet-wasm: ## Run go vet on the browser build
+	GOOS=js GOARCH=wasm go vet $(GO_FLAGS) ./...
 
 lint: ## Run golangci-lint (config: .golangci.yml)
 	golangci-lint run
@@ -150,7 +156,7 @@ GOVULNCHECK_VERSION := v1.11.0
 vulncheck: ## Scan for known vulnerabilities the code can reach (needs the network)
 	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
-ci: check-fmt check-workflows check-notices vet test-race test-wasm test-window lint ## Run the full CI gate (fmt check, workflow pins, vet, tests, lint)
+ci: check-fmt check-workflows check-notices vet vet-wasm wasm test-race test-wasm test-window lint ## Run the full CI gate (fmt check, workflow pins, licence texts, vet, browser build, tests, lint)
 
 setup: ## Install Linux system build dependencies (Debian/Ubuntu; uses sudo)
 	sudo apt-get update
