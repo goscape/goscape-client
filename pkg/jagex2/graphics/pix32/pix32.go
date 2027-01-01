@@ -12,6 +12,10 @@ import (
 	"github.com/zsrv/goscape-client/pkg/jagex2/io"
 )
 
+// maxPixels is more than any picture of the game has. What says that it is
+// larger is broken, and Java's heap has no room for it.
+const maxPixels = 1 << 24
+
 type Pix32 struct {
 	Pixels []int
 	OWi    int // original width - was CropW
@@ -42,8 +46,12 @@ func NewPix322(imageData []byte) *Pix32 {
 	if p, err := decodeJPEG(imageData); err == nil {
 		return p
 	}
-	img, _, err := image.Decode(bytes.NewReader(imageData))
-	if err != nil {
+	var img image.Image
+	config, _, err := image.DecodeConfig(bytes.NewReader(imageData))
+	if err == nil && config.Width*config.Height <= maxPixels {
+		img, _, err = image.Decode(bytes.NewReader(imageData))
+	}
+	if img == nil || err != nil {
 		// Java catches the exception, prints "Error converting jpg" and returns a
 		// zero-initialised Pix32; mirror that here (don't panic on a nil img).
 		fmt.Println("Error converting jpg")
@@ -183,7 +191,7 @@ func (p *Pix32) RGBAdjust(arg0, arg1, arg2 int) {
 // Pix8.Trim, without that method's same-size early return — Java has none
 // here). First consumer is the imageMapedge minimap sprite.
 func (p *Pix32) Trim() {
-	pixels := make([]int, p.OHi*p.OWi)
+	pixels := make([]int, checkPixels(p.OHi*p.OWi))
 	for y := range p.Hi {
 		for x := range p.Wi {
 			pixels[(p.YOf+y)*p.OWi+p.XOf+x] = p.Pixels[p.Wi*y+x]
@@ -608,4 +616,12 @@ func (p *Pix32) CopyPixelsMasked(arg0 int, arg1 int, arg4 int, arg5 int, arg6 []
 		arg8 += arg10
 		arg5 += arg1
 	}
+}
+
+// checkPixels is the number of a picture's pixels, when it can be.
+func checkPixels(n int) int {
+	if n > maxPixels {
+		panic(fmt.Sprintf("pix32: a picture of %d pixels", n))
+	}
+	return n
 }

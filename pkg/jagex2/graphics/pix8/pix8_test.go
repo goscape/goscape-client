@@ -105,3 +105,18 @@ func TestNewPix8PanicsPastEndOfArchive(t *testing.T) {
 	t.Fatalf("unreachable: allocated %d bytes for a %dx%d phantom sprite",
 		len(p.Pixels), p.Wi, p.Hi)
 }
+
+// TestHugePicture: a picture that says it is huge is refused, as in Java, whose
+// heap has no room for it.
+func TestHugePicture(t *testing.T) {
+	for name, change := range map[string]func(p *Pix8){"Trim": (*Pix8).Trim, "HalveSize": (*Pix8).HalveSize} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%s: no panic", name)
+				}
+			}()
+			change(&Pix8{Pixels: make([]byte, 1), Wi: 1, Hi: 1, OWi: 0xFFFF, OHi: 0xFFFF})
+		}()
+	}
+}
