@@ -863,3 +863,21 @@ func TestRun_IdleCacheResendAndTeardownTiming(t *testing.T) {
 		})
 	}
 }
+
+// TestCycle_TooLarge: Java unzips into an array of 65000 bytes and throws when
+// a file does not fit, so one that does not fit is broken.
+func TestCycle_TooLarge(t *testing.T) {
+	for size, want := range map[int]int{64999: 64999, 65000: 0, 50 << 20: 0} {
+		var file bytes.Buffer
+		w := gzip.NewWriter(&file)
+		_, _ = w.Write(make([]byte, size))
+		_ = w.Close()
+		od := New(buildMinimalVersionlist(1, 0), &fakeApp{}, nil)
+		r := newRequest()
+		r.Data = append(file.Bytes(), 0, 1) // the version comes after it
+		od.completed.AddTail(r.node.Linkable)
+		if got := len(od.Cycle().Data); got != want {
+			t.Errorf("of a file of %d bytes, %d were unzipped, want %d", size, got, want)
+		}
+	}
+}

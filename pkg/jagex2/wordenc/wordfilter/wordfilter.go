@@ -71,7 +71,11 @@ func ReadDomains(buf *io.Packet) {
 
 // DecodeFragmentsTxt
 func ReadFragments(buf *io.Packet) {
-	Fragments = make([]int, buf.G4())
+	n := buf.G4()
+	if n > (len(buf.Data)-buf.Pos)/2 {
+		panic("wordfilter: more fragments than there is data") // Java: the read below throws, or its heap is full
+	}
+	Fragments = make([]int, n)
 	for i := range len(Fragments) {
 		Fragments[i] = buf.G2()
 	}
