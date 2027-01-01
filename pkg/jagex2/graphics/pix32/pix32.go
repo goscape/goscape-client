@@ -12,6 +12,10 @@ import (
 	"github.com/zsrv/goscape-client/pkg/jagex2/io"
 )
 
+// maxPixels is more than any picture of the game has. What says that it is
+// larger is broken, and Java's heap has no room for it.
+const maxPixels = 1 << 24
+
 type Pix32 struct {
 	Pixels []int
 	OWi    int // original width - was CropW
@@ -42,8 +46,12 @@ func NewPix322(imageData []byte) *Pix32 {
 	if p, err := decodeJPEG(imageData); err == nil {
 		return p
 	}
-	img, _, err := image.Decode(bytes.NewReader(imageData))
-	if err != nil {
+	var img image.Image
+	config, _, err := image.DecodeConfig(bytes.NewReader(imageData))
+	if err == nil && config.Width*config.Height <= maxPixels {
+		img, _, err = image.Decode(bytes.NewReader(imageData))
+	}
+	if img == nil || err != nil {
 		// Java catches the exception, prints "Error converting jpg" and returns a
 		// zero-initialised Pix32; mirror that here (don't panic on a nil img).
 		fmt.Println("Error converting jpg")

@@ -3,7 +3,6 @@
 package audio
 
 import (
-	"bytes"
 	"iter"
 	"log"
 	"slices"
@@ -257,7 +256,7 @@ func (d *webMidiDriver) streamRender(s *musicStream, midData []byte, startAt flo
 	if sf == nil {
 		return
 	}
-	midiFile, err := meltysynth.NewMidiFile(bytes.NewReader(midData))
+	midiFile, err := readMidi(midData)
 	if err != nil {
 		log.Printf("audio/midi: parse: %v", err)
 		return
@@ -283,7 +282,9 @@ func (d *webMidiDriver) streamRender(s *musicStream, midData []byte, startAt flo
 		for off := 0; off < frames; off += renderChunkFrames {
 			n := min(renderChunkFrames, frames-off)
 			ls, rs := left[:n], right[:n]
-			seq.Render(ls, rs)
+			if !renderTrack(seq, ls, rs) {
+				return
+			}
 			buf := ac.Call("createBuffer", ChannelCount, n, SampleRate)
 			buf.Call("copyToChannel", f32ToJSFloat32Array(ls), 0)
 			buf.Call("copyToChannel", f32ToJSFloat32Array(rs), 1)
