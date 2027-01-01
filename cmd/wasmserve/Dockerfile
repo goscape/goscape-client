@@ -21,6 +21,9 @@ ARG IMAGE_TAG=unknown
 ARG GIT_REVISION=unknown
 ARG GIT_BRANCH=unknown
 RUN make wasm BUILD_TAG="${IMAGE_TAG}" GIT_REVISION="${GIT_REVISION}" GIT_BRANCH="${GIT_BRANCH}"
+# The licences of what the page is made of. The server beside it is made of Go's
+# own library alone, whose licence is always among them.
+RUN go run ./tools/notices -o THIRD_PARTY_NOTICES -targets js/wasm ./cmd/client
 ARG TARGETOS
 ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
@@ -38,7 +41,7 @@ LABEL org.opencontainers.image.title="goscape-client-web" \
 
 COPY --from=build /wasmserve /usr/bin/wasmserve
 COPY --from=build /go/src/build/web /usr/share/goscape-client
-COPY --from=build /go/src/LICENSE /go/src/NOTICE /usr/share/doc/goscape-client/
+COPY --from=build /go/src/LICENSE /go/src/NOTICE /go/src/THIRD_PARTY_NOTICES /usr/share/doc/goscape-client/
 
 # In numbers, for runAsNonRoot in Kubernetes.
 USER 65532:65532
