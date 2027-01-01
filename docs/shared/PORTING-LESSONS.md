@@ -357,10 +357,8 @@ branches under the same or a near-identical subject.
   `Math.tan` is specified to 1 ulp; Go's `math.Tan` is another
   implementation and differs by one ulp from JDK 25 for 78 of the 256
   possible projectile launch angles (Java's own `StrictMath.tan` differs
-  from `Math.tan` for 7). No conversion fixes that; mark the site
-  `DEVIATION` and have the test skip the affected inputs rather than pin
-  one library's bits (rev-274 `3f0a457`, "docs(entity): mark the
-  projectile's Math.tan as not bit-reproducible").
+  from `Math.tan` for 7). No conversion fixes that. Where the input is small,
+  as here, take a table of Java's values (`entity/launchtan.go`).
 - **`java.util.Random` is a specified sequence.** Where the client *seeds* a
   generator the output is deterministic and visible: the tooltip text takes
   its alpha and per-glyph jitter from a `java.util.Random` reseeded on every

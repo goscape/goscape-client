@@ -61,12 +61,23 @@ Notes:
 
 On a `rev*-v*` tag push, `release.yml` runs three stages:
 
-1. **test** — the shared CI gate (`make ci`: gofmt check, `go vet`, race tests,
-   golangci-lint). A tag that fails the gate **never publishes** artifacts.
+1. **test** — the shared CI gate. A tag that fails any of it **never publishes**
+   artifacts.
+   - `make ci`: formatting, the actions pinned by commit, a licence text for
+     every module, `go vet` of the native and the browser build, the browser
+     build itself, the tests (with the race detector, in the browser build under
+     node, and of a real window under Xvfb), golangci-lint.
+   - `make vulncheck`: known vulnerabilities that the code can reach.
+   - The container image of the browser client, built and started
+     (`make web-image web-image-check`): it has to serve the page, and the
+     program that it serves has to run.
+   - The client compiled on a Mac and on Windows.
 2. **build** — builds the client on five native GitHub-hosted runners (no
    cross-compilation): `linux/amd64`, `linux/arm64`, `darwin/amd64`,
    `darwin/arm64`, and `windows/amd64`; each archived (`.tar.gz` on Unix, `.zip`
-   on Windows) and uploaded. (`windows/arm64` is intentionally not built — its
+   on Windows) and uploaded. An archive holds the client, `README.md`, `LICENSE`,
+   `NOTICE` and `THIRD_PARTY_NOTICES`, which has the licences of everything that
+   is linked into it (`make check-notices`). (`windows/arm64` is intentionally not built — its
    cgo toolchain on hosted runners targets x86-64, and Windows-on-ARM runs the
    `windows/amd64` build via x64 emulation.)
 3. **release** — downloads all artifacts, writes `SHA256SUMS`, and creates the

@@ -618,6 +618,7 @@ that directory; `client245` needs `-Djava.awt.headless=false`; on rev-225
 | `JagHash`, `FloatTables`, `ColourTable`, `CamShake` | The archive name hash; the level-experience table and the brightness jitter; the colour table loop; the camera-shake expression searched on rounding boundaries. | all (`CamShake` in `client<R>/` before 254) |
 | `ReportError`, `ProgressBar`, `FlameCatch`, `EekSites` | `reporterror` beside a counting HTTP server; the boot progress bar on an off-screen AWT image; the catch-all around the flame loop; the six position-packet checks made to fail. | all (the last three in `client225/` on rev-225) |
 | `MinYDefault`, `LagDump`, `CrownStrip` | `minY` out of each `Model` constructor; the `::lag` dump in every state; the chat crown-tag strip. | 244, 245.2, 254, 274 (`CrownStrip` in `client245/`) |
+| `TitleJpeg <jpg> <out> [keep]` | A JPEG as `Pix32` gets it from AWT, every pixel: a made-up one, or with `keep` the one that is there, such as `title.dat`. The port has a decoder of its own for it (`pix32/jpeg.go`), because `image/jpeg` rounds otherwise. | all |
 | `NullStrings` | Player options, `isFriend`, the chat functions with a null player name and a null chat sender. | all (`client<R>/` before 254) |
 | `TitleKeys`, `ChatNull`, `ShowObject`, `ProjNaN`, `ForceMove`, `ChatSlots`, `EmptyChat` | The client-class findings of `PARITY-AUDIT-2026-11.md` one by one: the login key loop, empty chat lines, the ground-pile value, the NaN projectile, force movement, the last overhead-chat slot, an empty overhead line. | 225, 244, 245.2 (`client<R>/`; on 254 / 274 the same code was run but the harness is not in the tree) |
 | `Script` | The interface-script evaluator on scripts whose arithmetic wraps. | 225, 244, 245.2, 254 |
@@ -686,12 +687,16 @@ every difference the table gives for 274.
 | The label transform of a model without vertex labels is a no-op (marked, `model.go`). | Java throws a `NullPointerException` out of the draw call on the game thread for a two-animation blend of such a model. The cache has such npcs (47 at 274; 34 at 244, 245.2 and 254). | all |
 | A note whose linked obj has a null name is described as "a null" (marked, `objtype.go`). | Java throws a `NullPointerException` at `name.charAt(0)`. | all |
 | `LruCache.Delete` (the obj icon cache's stale-sprite path) frees the slot at once (marked, `lrucache.go`, `objtype.go`); a `Put` under a key already present likewise differs. | Java's `unlink()` takes the node out of the hash bucket only and its slot is not given back until the list evicts it. A standing decision: it changes when icons are evicted and re-rendered, never which pixels they have. | all |
-| `OnDemand.Cycle` has no 65000-byte inflate cap and hands a corrupt entry on with nil data (marked, `ondemand.go`). | Java throws `RuntimeException("buffer overflow!")` / `("error unzipping")`, uncaught on the game thread. | 244, 245.2, 254, 274 |
+| `OnDemand.Cycle` hands a file that cannot be unzipped, or not into 65000 bytes, on without its data (marked, `ondemand.go`). | Java throws `RuntimeException("buffer overflow!")` / `("error unzipping")`, uncaught on the game thread. | all but 225 |
 | The on-demand socket is dialled on a goroutine; an unwritten request is retried on the next pass instead of having its cycle reset (marked twice, `ondemand.go`). | Java dials and handshakes synchronously on its worker thread and always writes. | 244, 245.2, 254, 274 |
 | `ReportErrorFunc` returns at once; the `!active` early return is not ported (marked, `signlink.go`). | Java holds the caller for one 50 ms signlink poll while its doomed request is picked up. Nothing is sent on either side. | all |
 | `CacheLoad` / `CacheSave` key the store by the plain name, not by `gethash` (marked, `signlink.go`; predates the audit). | Readable cache keys matching the browser client. | all |
 | The sound-effect volume slider works (marked, `audio/wave_native.go`, `wave_js.go`; predates the audit). | `wavevol` is dead in Java 244 and its consumer is gone from 245.2; the Go audio seam applies the published volume. | 244, 245.2, 254, 274 |
-| The projectile's launch arithmetic is not bit-reproducible (marked, `clientproj.go` / `projectileentity.go`). | `Math.tan` is specified to 1 ulp and `math.Tan` is another implementation: 78 of the 256 launch angles differ by one ulp from JDK 25 on plain amd64, 76 with `GOAMD64=v3`. Visible only when a truncated coordinate sits on an integer boundary. Marked "needs a decision". | all |
+| Walking from outside the scene does nothing (marked, `client.go`, `TryMove`). | Java's path finder throws an `ArrayIndexOutOfBoundsException` out of the game loop and the client freezes. It happens for about a second after each login: the map is there before the first player info, and until that one the own player stands beside the scene. | all |
+| A fault in a loop or in a picture ends the session, and a broken file of the on-demand server is left out (marked, `guard.go`, `takeFile`). | Java catches what a packet breaks at once (`T2`, then logout), and so does the port. What breaks later, such as an interface that does not exist, ends Java's client thread, and the applet stands still. | all |
+| A picture of more than 2^24 pixels, more chat fragments than the archive has bytes for, and an archive of more than its header can say are refused. | Java runs out of heap, which ends the client as well. | all |
+| Music plays once. | The client only hands a song over to be played; the players are the reference projects' own. The Java one loops area songs (244 `MidiPlayer.java`, `setLoopCount`) and the TS one does not; this port follows the TS one. Decided on 2026-06-14. | all |
+| `CacheSave` keeps the sound font, which is larger than the 2,000,000 bytes that Java's `cachesave` takes. | The limit is that of Java's fixed buffer, and Java has no such file: it plays music through the system. | all |
 | `saveWave`'s second reject, a busy request slot, is not reproduced (documented at the site). | The in-memory audio seam has no request slot to be busy. | 225, 244, 245.2 |
 | The `::lag` dump always prints `intex` as 0. | It counts the `InterruptedException`s of the run loop's `Thread.sleep`; `time.Sleep` cannot be interrupted, and nothing in the Java client interrupts that thread either. | 244, 245.2, 254, 274 |
 | The recovers that port the scene build's and the flame loop's empty `catch` log the swallowed panic. | Java is silent; the log line keeps a failure caused by a porting error visible. | all |
@@ -703,6 +708,15 @@ every difference the table gives for 274.
 | `BZip2State.len` is unsigned. | Java's is a signed byte; they differ only for a code length above 127, which no valid stream has (every bzip2 stream of the 225 cache decodes identically). | 225 |
 | One product of the occlusion test is left in 64 bits. | In Java it can pass 2^31 under a cutscene camera above about 55000 units, for points at or beyond the edge of what the client tests; no run produced a differing answer. | 225, 274 |
 
+Faults of the reference that the port does not have, so a comparison of the two
+shows them as differences:
+
+| Java | What it does | Branches |
+|---|---|---|
+| `LruCache` (`LruCache.java`) ignores the size it is given and holds 50000 entries. | No cache of models or pictures gives anything up, so an interface that was open before shows its models at once, where the port may have to load them again. Every other revision uses the size, and the port does on all. | 289 |
+| `mouseLoop` goes on after a click with the menu closed; the `return` of 274 is missing, and 291 asks `isMenuOpen` instead. | The click is then tested against the place of the menu that was open last, and can do two things: take an item and walk as well. | 289 |
+| `ClientLocAnim.getTempModel` reads `anim` after setting it to `null` when an animation that does not repeat has run out. | A `NullPointerException`: for scenery on the floor it ends the client, for anything else the thing is missing from one picture. 274 and older ask a second time whether there is an animation. | 289, 291 |
+
 Closed by the audit, so no longer a difference: the dynamic loc model cache
 (256 entries, was marked `DEVIATION`; now Java's 30 on every branch — the
 last commit of each range, "fix(loctype): the dynamic loc model cache holds
@@ -710,11 +724,6 @@ last commit of each range, "fix(loctype): the dynamic loc model cache holds
 the ::lag console dump", every branch but rev-225).
 
 ### 7.6 Open, or not compared
-
-**Waiting for a decision**
-
-- `Math.tan` in the projectile launch (7.5): left as it is and marked "needs
-  a decision" on every branch.
 
 **Flagged for later review** (kept by decision)
 

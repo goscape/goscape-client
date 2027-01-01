@@ -24,6 +24,11 @@ Local working-copy paths are machine-specific and live in `CLAUDE.local.md`
 the pinned commit is what the rev-225 port corresponds to, regardless of where
 those branches have since moved.)
 
+The Client-Java repository no longer has the commit that rev-225 was translated
+from, nor its branch `225-clean`: its branch `225` is the first commit,
+`5a1ba4b6`, 34 commits earlier. Who has a clone from before can still check the
+port against it; from GitHub it cannot be had any more.
+
 ## rev-244 — Go branch `rev-244`
 
 | Repo | Role | URL | Branch | Pinned commit |
