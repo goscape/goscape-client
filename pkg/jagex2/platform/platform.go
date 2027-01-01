@@ -15,7 +15,8 @@ type Backend interface {
 	PollEvents() []Event
 	// ShouldClose reports whether the user asked to close the window.
 	ShouldClose() bool
-	// Size returns the drawable size in pixels.
+	// Size returns the size of the game's picture in its own pixels, however
+	// large it is shown.
 	Size() (w, h int)
 
 	// NewTexture allocates a w*h RGBA texture (nearest-neighbor).
@@ -25,7 +26,7 @@ type Backend interface {
 	// for unchanged content.
 	UploadTexture(t Texture, rgba []byte)
 
-	// BeginFrame binds the default framebuffer and sets the viewport.
+	// BeginFrame clears the window and prepares it for Blit.
 	BeginFrame()
 	// Blit draws t as a quad with its top-left at pixel (x, y).
 	Blit(t Texture, x, y int)

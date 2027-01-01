@@ -38,7 +38,7 @@ APT_PACKAGES = $(shell grep -vE '^[[:space:]]*#|^[[:space:]]*$$' .devcontainer/a
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build run test test-race vet lint fmt check-fmt check-workflows vulncheck ci setup clean wasm wasm-serve web-image
+.PHONY: help build run test test-race test-window vet lint fmt check-fmt check-workflows vulncheck ci setup clean wasm wasm-serve web-image
 
 help: ## Display this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -80,6 +80,11 @@ test: ## Run unit tests
 
 test-race: ## Run unit tests under the race detector
 	go test $(GO_FLAGS) -race ./...
+
+# The tests that open a window, on a virtual screen that exists for them alone.
+# They need xvfb-run and a software OpenGL (.devcontainer/apt-packages.txt).
+test-window: ## Run the tests of the native window, under Xvfb
+	TEST_WINDOW=1 xvfb-run -a -s "-screen 0 1600x1200x24" go test $(GO_FLAGS) -count=1 -run Window ./pkg/jagex2/platform
 
 vet: ## Run go vet
 	go vet $(GO_FLAGS) ./...
@@ -130,7 +135,7 @@ GOVULNCHECK_VERSION := v1.11.0
 vulncheck: ## Scan for known vulnerabilities the code can reach (needs the network)
 	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
-ci: check-fmt check-workflows vet test-race lint ## Run the full CI gate (fmt check, workflow pins, vet, race tests, lint)
+ci: check-fmt check-workflows vet test-race test-window lint ## Run the full CI gate (fmt check, workflow pins, vet, race and window tests, lint)
 
 setup: ## Install Linux system build dependencies (Debian/Ubuntu; uses sudo)
 	sudo apt-get update
