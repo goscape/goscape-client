@@ -56,3 +56,19 @@ func TestDecodeJPEG_Broken(t *testing.T) {
 		_, _ = decodeJPEG(broken) // must not panic
 	}
 }
+
+// TestHugeJPEG: a picture that says it is huge is broken, and nothing is
+// allocated for it.
+func TestHugeJPEG(t *testing.T) {
+	huge := append([]byte{0xFF, 0xD8, 0xFF, 0xC0, 0, 17, 8, 0xFF, 0xFF, 0xFF, 0xFF, 3}, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1)
+	allocated := testing.Benchmark(func(b *testing.B) {
+		for b.Loop() {
+			if p := NewPix322(huge); p.Wi != 0 || len(p.Pixels) != 0 {
+				b.Fatal("a picture came of it")
+			}
+		}
+	}).AllocedBytesPerOp()
+	if allocated > 1<<20 {
+		t.Errorf("%d bytes were allocated", allocated)
+	}
+}

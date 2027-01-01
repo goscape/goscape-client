@@ -3,7 +3,6 @@
 package audio
 
 import (
-	"bytes"
 	"encoding/binary"
 	"io"
 	"log"
@@ -83,7 +82,7 @@ func (d *midiDriver) play(midData []byte, vol int) {
 	if sf == nil {
 		return
 	}
-	midiFile, err := meltysynth.NewMidiFile(bytes.NewReader(midData))
+	midiFile, err := readMidi(midData)
 	if err != nil {
 		log.Printf("audio/midi: parse: %v", err)
 		return
@@ -265,8 +264,8 @@ func (s *midiSource) Read(p []byte) (int, error) {
 	if seq == nil {
 		clear(s.left)
 		clear(s.right)
-	} else {
-		seq.Render(s.left, s.right)
+	} else if !renderTrack(seq, s.left, s.right) {
+		s.swap(nil)
 	}
 
 	for i := range frames {

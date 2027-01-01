@@ -7043,7 +7043,9 @@ func (c *Client) OpenURL(arg0 string) (*bytes.Reader, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("openurl %s: HTTP %d", arg0, resp.StatusCode)
 	}
-	b, err := io2.ReadAll(resp.Body)
+	// What an archive's header can say, and no more: an answer without an end
+	// would take all memory.
+	b, err := io2.ReadAll(io2.LimitReader(resp.Body, 1<<24+6))
 	if err != nil {
 		return nil, fmt.Errorf("failed to read response body: %w", err)
 	}
