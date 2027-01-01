@@ -545,7 +545,7 @@ func (c *Client) RunShell() {
 		// deob-artifact exclusion policy.
 
 		platform.Active.BeginFrame()
-		c.Draw()
+		c.guarded(c.Draw)
 		platform.Active.EndFrame()
 	}
 	if c.State == -1 || platform.Active.ShouldClose() {
@@ -555,7 +555,7 @@ func (c *Client) RunShell() {
 
 // shellLoop runs one loop of the game and takes the input it has seen for done.
 func (c *Client) shellLoop() {
-	c.Update()
+	c.guarded(c.Update)
 	c.MouseClickButton = 0
 	c.KeyQueueReadPos = c.KeyQueueWritePos
 }
