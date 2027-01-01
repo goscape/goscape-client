@@ -38,7 +38,7 @@ APT_PACKAGES = $(shell grep -vE '^[[:space:]]*#|^[[:space:]]*$$' .devcontainer/a
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build run test test-race test-wasm test-window vet vet-wasm lint fmt check-fmt check-workflows check-notices vulncheck ci setup clean wasm wasm-serve web-image web-image-check
+.PHONY: help build run test test-race test-wasm test-window vet vet-wasm lint fmt check-fmt check-workflows check-notices vulncheck fuzz ci setup clean wasm wasm-serve web-image web-image-check
 
 help: ## Display this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -143,6 +143,11 @@ check-workflows: ## Fail if a workflow runs a third-party action that is not pin
 RELEASE_TARGETS := linux/amd64,linux/arm64,darwin/amd64,darwin/arm64,windows/amd64,js/wasm
 check-notices: ## Fail if a module that is linked into the client has no licence text
 	go run ./tools/notices -check -targets $(RELEASE_TARGETS) $(CMD)
+
+# How long each target gets: make fuzz FUZZTIME=10m
+FUZZTIME ?= 1m
+fuzz: ## Feed the client what a hostile server could send, for a while
+	tools/fuzz.sh $(FUZZTIME)
 
 # Known vulnerabilities, from the Go vulnerability database, in the modules this
 # code requires and in the Go release that runs the scan. govulncheck follows
