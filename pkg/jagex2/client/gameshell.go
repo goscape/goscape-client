@@ -115,6 +115,7 @@ func (c *Client) dispatchInputEvent(ev platform.Event) {
 func (c *Client) handleFocus(e platform.FocusChange) {
 	if e.Gained {
 		c.Refresh = true
+		c.RefreshFunc()
 		if inputtracking.Enabled {
 			inputtracking.FocusGained()
 		}
