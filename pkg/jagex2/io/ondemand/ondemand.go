@@ -938,10 +938,7 @@ func (od *OnDemand) read() {
 		// read() permanently wedged (neither gate fires again) — faithful:
 		// Java computes and sticks the same way.
 		od.partOffset = part * 500
-		od.partAvailable = 500
-		if od.partAvailable > size-part*500 {
-			od.partAvailable = size - part*500
-		}
+		od.partAvailable = min(500, size-part*500)
 	}
 
 	if od.partAvailable > 0 && avail >= od.partAvailable {

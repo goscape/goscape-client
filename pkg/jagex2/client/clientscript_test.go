@@ -61,7 +61,7 @@ func TestExecuteClientscriptJavaRef(t *testing.T) {
 			t.Fatalf("bad row %q: %v", line, err)
 		}
 		var script []int
-		for _, s := range strings.Fields(lhs) {
+		for s := range strings.FieldsSeq(lhs) {
 			v, _ := strconv.Atoi(s)
 			script = append(script, v)
 		}

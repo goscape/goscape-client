@@ -3877,24 +3877,12 @@ func (c *Client) DrawInterface(arg0 int, arg1 int, arg3 *component.Component, ar
 										// scrollPosition / scroll / height here is `com`'s (Go
 										// arg3), not the inventory child's.
 										if var32+var21 < pix2d.ClipMinY && arg3.ScrollPosition > 0 {
-											var35 := (pix2d.ClipMinY - var32 - var21) * c.SceneDelta / 3
-											if var35 > c.SceneDelta*10 {
-												var35 = c.SceneDelta * 10
-											}
-											if var35 > arg3.ScrollPosition {
-												var35 = arg3.ScrollPosition
-											}
+											var35 := min((pix2d.ClipMinY-var32-var21)*c.SceneDelta/3, c.SceneDelta*10, arg3.ScrollPosition)
 											arg3.ScrollPosition -= var35
 											c.ObjGrabY += var35
 										}
 										if var32+var21+32 > pix2d.ClipMaxY && arg3.ScrollPosition < arg3.Scroll-arg3.Height {
-											var35 := (var32 + var21 + 32 - pix2d.ClipMaxY) * c.SceneDelta / 3
-											if var35 > c.SceneDelta*10 {
-												var35 = c.SceneDelta * 10
-											}
-											if var35 > arg3.Scroll-arg3.Height-arg3.ScrollPosition {
-												var35 = arg3.Scroll - arg3.Height - arg3.ScrollPosition
-											}
+											var35 := min((var32+var21+32-pix2d.ClipMaxY)*c.SceneDelta/3, c.SceneDelta*10, arg3.Scroll-arg3.Height-arg3.ScrollPosition)
 											arg3.ScrollPosition += var35
 											c.ObjGrabY -= var35
 										}
