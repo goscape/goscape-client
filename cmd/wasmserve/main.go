@@ -5,7 +5,7 @@
 // the client's same-origin fetches succeed without CORS. It mirrors the
 // one-origin model the browser build assumes: signlink.ConfigureTransport
 // derives the WebSocket target from window.location, and Client.GetCodeBase
-// returns the page origin (codebase_js.go).
+// returns the page origin (signlink.ConfigureTransport).
 //
 // Go's net/http maps .wasm to application/wasm, which
 // WebAssembly.instantiateStreaming requires (a server returning

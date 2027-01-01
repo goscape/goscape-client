@@ -36,6 +36,7 @@ type Options struct {
 	OndemandBaseURL string                           // scheme://host:port for cache/asset HTTP fetches
 	DialInProc      func(port int) (net.Conn, error) // in-process game socket; required when Transport is TransportInProc
 	HTTPClient      *http.Client                     // cache/asset fetches; nil keeps clientextras' default
+	Replay          *client.Replay                   // show a recorded session instead of playing
 }
 
 // configure applies Options to the package-global client/signlink/clientextras
@@ -86,6 +87,11 @@ func Run(opts Options) {
 	// no-op on native, where the transport comes from the flags above.
 	signlink.ConfigureTransport()
 
+	if opts.Replay != nil {
+		// A recording lacks the maps that the player already had.
+		signlink.CacheFallback = clientextras.OndemandBaseURL + "/maps"
+	}
+
 	// Register SIGUSR1 profile-capture handler. Non-blocking; returns
 	// after signal listener goroutine is spawned. See
 	// docs/superpowers/specs/2026-05-22-perf-profiling-design.md.
@@ -132,6 +138,7 @@ func Run(opts Options) {
 	// tears down the background signlink + audio goroutines.
 	platform.Main(789, 532, "Jagex", func() {
 		c := client.NewClient()
+		c.Replay = opts.Replay
 		c.RunShell()
 		clientextras.ExitFunc(0)
 	})

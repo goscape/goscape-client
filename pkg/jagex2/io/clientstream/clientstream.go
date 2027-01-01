@@ -18,6 +18,7 @@
 package clientstream
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"net"
@@ -85,6 +86,10 @@ type ClientStream struct {
 	// readTimeout is the SO_TIMEOUT window for a blocking consumer read.
 	// Set once at construction; tests may shorten it before issuing reads.
 	readTimeout time.Duration
+
+	// recording is what NewRecording was given, and nil for a connection. It is
+	// for the goroutine of the game alone.
+	recording *bytes.Buffer
 }
 
 // NewClientStream wraps conn. It does not dial — the caller is responsible
@@ -106,6 +111,14 @@ func NewClientStream(conn net.Conn) *ClientStream {
 	return cs
 }
 
+// NewRecording returns a stream that reads what is in recording and has no
+// connection: nothing is read before its time, and so no goroutine either, what
+// is written to it is thrown away, and a read for more than there is fails
+// instead of waiting. Java: no equivalent.
+func NewRecording(recording *bytes.Buffer) *ClientStream {
+	return &ClientStream{recording: recording}
+}
+
 // broadcast wakes every goroutine blocked on cond. Used as the time.AfterFunc
 // callback that ends a blocking read's SO_TIMEOUT window.
 func (cs *ClientStream) broadcast() {
@@ -125,6 +138,9 @@ func (cs *ClientStream) broadcast() {
 // Idempotent — subsequent calls are no-ops.
 func (cs *ClientStream) Close() {
 	if !cs.closed.CompareAndSwap(false, true) {
+		return
+	}
+	if cs.recording != nil {
 		return
 	}
 	cs.mu.Lock()
@@ -202,6 +218,10 @@ func (cs *ClientStream) Read() (int, error) {
 	if cs.closed.Load() {
 		return 0, nil
 	}
+	if cs.recording != nil {
+		b, err := cs.recording.ReadByte()
+		return int(b), err
+	}
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
 	var deadline time.Time
@@ -241,6 +261,9 @@ func (cs *ClientStream) Available() (int, error) {
 	if cs.closed.Load() {
 		return 0, nil
 	}
+	if cs.recording != nil {
+		return cs.recording.Len(), nil
+	}
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
 	return cs.availableLocked(), nil
@@ -256,6 +279,10 @@ func (cs *ClientStream) ReadFully(arg0 []byte, arg1, arg2 int) error {
 	}
 	if cs.closed.Load() {
 		return nil
+	}
+	if cs.recording != nil {
+		_, err := io.ReadFull(cs.recording, arg0[arg1:arg1+arg2])
+		return err
 	}
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
@@ -320,6 +347,9 @@ func (cs *ClientStream) ReadFully(arg0 []byte, arg1, arg2 int) error {
 // the source offset.
 func (cs *ClientStream) Write(arg0 []byte, arg1, arg3 int) error {
 	if cs.closed.Load() {
+		return nil
+	}
+	if cs.recording != nil {
 		return nil
 	}
 	cs.mu.Lock()

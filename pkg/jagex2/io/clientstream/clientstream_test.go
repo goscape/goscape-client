@@ -1,6 +1,7 @@
 package clientstream
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"net"
@@ -371,4 +372,33 @@ func TestReadFullyTimesOutWhenNoData(t *testing.T) {
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("ReadFully blocked %v, want ~50ms", elapsed)
 	}
+}
+
+// TestRecording: a recording is read without waiting, what is written goes
+// nowhere, and a read for more than there is fails.
+func TestRecording(t *testing.T) {
+	var recording bytes.Buffer
+	cs := NewRecording(&recording)
+	if n, err := cs.Available(); n != 0 || err != nil {
+		t.Errorf("Available() = %d, %v before anything came", n, err)
+	}
+	recording.Write([]byte{1, 2, 3, 4})
+	if n, err := cs.Available(); n != 4 || err != nil {
+		t.Errorf("Available() = %d, %v, want 4", n, err)
+	}
+	if b, err := cs.Read(); b != 1 || err != nil {
+		t.Errorf("Read() = %d, %v, want 1", b, err)
+	}
+	into := make([]byte, 4)
+	if err := cs.ReadFully(into, 1, 2); err != nil || !bytes.Equal(into, []byte{0, 2, 3, 0}) {
+		t.Errorf("ReadFully() = %v, %v", into, err)
+	}
+	if err := cs.Write([]byte{9, 9}, 2, 0); err != nil {
+		t.Errorf("Write(): %v", err)
+	}
+	if err := cs.ReadFully(into, 0, 2); err == nil {
+		t.Error("two bytes read where one was left")
+	}
+	cs.Close()
+	cs.Close()
 }

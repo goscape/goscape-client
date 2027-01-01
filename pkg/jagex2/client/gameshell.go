@@ -459,8 +459,8 @@ func (c *Client) RunShell() {
 	c.DrawProgress("Loading...", 0)
 	c.Load()
 	if c.Replay != nil {
-		// There is nobody to log in: straight to the recording.
-		c.LoginFunc("", "", false)
+		// There is nobody to log in.
+		c.LoginFunc("", "", true)
 	}
 
 	var3 := 0
@@ -514,10 +514,12 @@ func (c *Client) RunShell() {
 		}
 		var5 = max(var5, c.MinDel)
 		time.Sleep(time.Duration(var5) * time.Millisecond)
+		if c.Replay != nil {
+			c.replayLoops()
+			var6 = 256
+		}
 		for var6 < 256 {
-			c.Update()
-			c.MouseClickButton = 0
-			c.KeyQueueReadPos = c.KeyQueueWritePos
+			c.shellLoop()
 			var6 += var4
 		}
 		var6 &= 0xFF
@@ -532,4 +534,11 @@ func (c *Client) RunShell() {
 	if c.State == -1 || platform.Active.ShouldClose() {
 		c.Shutdown()
 	}
+}
+
+// shellLoop runs one loop of the game and takes the input it has seen for done.
+func (c *Client) shellLoop() {
+	c.Update()
+	c.MouseClickButton = 0
+	c.KeyQueueReadPos = c.KeyQueueWritePos
 }

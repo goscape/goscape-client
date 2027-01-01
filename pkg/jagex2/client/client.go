@@ -5487,11 +5487,17 @@ func (c *Client) SaveWave(arg0 []byte, arg1 int) bool {
 	if arg1 > 2000000 {
 		return false
 	}
+	if c.quiet() {
+		return true
+	}
 	audio.PlayWave(arg0[:arg1])
 	return true
 }
 
 func (c *Client) ReplayWave() bool {
+	if c.quiet() {
+		return true
+	}
 	audio.ReplayWave()
 	return true
 }
@@ -6615,13 +6621,13 @@ func (c *Client) LoginFunc(arg0 string, arg1 string, arg2 bool) {
 	// offset is not ported; instead the full game-server port comes from the
 	// -world-server flag via clientextras.WorldPort (default 43594). See
 	// cmd/client/main.go.
-	conn, err := c.OpenSocket(clientextras.WorldPort)
+	stream, err := c.connect()
 	if err != nil {
 		c.LoginMessage0 = ""
 		c.LoginMessage1 = "Error connecting to server."
 		return
 	}
-	c.Stream = clientstream.NewClientStream(conn)
+	c.Stream = stream
 	if err := c.Stream.ReadFully(c.In.Data, 0, 8); err != nil {
 		c.LoginMessage0 = ""
 		c.LoginMessage1 = "Error connecting to server."
@@ -6767,9 +6773,6 @@ func (c *Client) LoginFunc(arg0 string, arg1 string, arg2 bool) {
 		// not ported: field1382 is a deobfuscator artifact (assigned
 		// once, never read). Project policy excludes pure deob state.
 		c.PrepareGameScreen()
-		if c.Replay != nil && c.Replay.Ready != nil {
-			c.Replay.Ready()
-		}
 		return
 	}
 	if var7 == 3 {
@@ -7099,9 +7102,6 @@ func (c *Client) Unload() {
 // always standalone (signlink.mainapp is always nil), so both branches
 // collapse to a single delegation to signlink.OpenSocket.
 func (c *Client) OpenSocket(port int) (net.Conn, error) {
-	if c.Replay != nil {
-		return c.Replay.Dial()
-	}
 	return signlink.OpenSocket(port)
 }
 
@@ -7497,16 +7497,11 @@ func (c *Client) PushSpotanims() {
 }
 
 func (c *Client) GetCodeBase() string {
-	// Java: getCodeBase() (deob/client.java:7618-7628) — applet API. The URL is
-	// platform-specific (see codebase_native.go / codebase_js.go): the native
-	// standalone build returns the configured -ondemand-server base URL
-	// (clientextras.OndemandBaseURL; default http://127.0.0.1:8080; Java's
-	// frame!=null STANDALONE branch), while the js/wasm browser build returns
-	// the page's own origin so cache fetches are same-origin — matching the
-	// applet's document-base semantics (frame==null branch) and the Client-TS
-	// relative-path fetches, and pairing with signlink.ConfigureTransport, which
-	// derives the WebSocket target from the same window.location.
-	return codeBaseURL()
+	// Java: getCodeBase() (deob/client.java:7618-7628) — applet API. Here it is
+	// what -ondemand-server says (Java's frame!=null STANDALONE branch) or, in a
+	// browser, the page's own origin (the frame==null branch), unless the page
+	// chose otherwise; see signlink.ConfigureTransport.
+	return clientextras.OndemandBaseURL
 }
 
 // SetHighMem is Java: setHighMemory (deob/client.java:7632).
@@ -8295,6 +8290,11 @@ func (c *Client) GetNpcPosOldVis(arg1 *io.Packet) {
 // GetParameter (applet HTML <param>) intentionally not ported: Go client takes config from CLI args / clientextras.
 
 func (c *Client) TryReconnect() {
+	if c.Replay != nil {
+		// Nobody to connect to: a recording with a gap in it goes on after it.
+		c.IdleNetCycles = 0
+		return
+	}
 	if c.IdleTimeout > 0 {
 		c.Logout()
 		return
