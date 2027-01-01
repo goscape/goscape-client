@@ -39,3 +39,6 @@ libasound2-dev
 xvfb
 xauth
 libgl1-mesa-dri
+
+# For `make test-wasm`: runs what the browser build is compiled to.
+nodejs

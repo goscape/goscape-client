@@ -309,7 +309,10 @@ func (c *Client) handleKey(e platform.KeyPress) {
 		// var3 > 4). It was previously nested inside the isSentinel branch, which
 		// dropped arrow keys (var3 1..4) and other non-text keys from the recorded
 		// input-tracking stream. Mirrors the unconditional KeyReleased call below.
-		if inputtracking.Enabled {
+		// A key that gives a character is recorded when that comes
+		// (handleCharInput), and here only when none will, as for a letter with
+		// Ctrl. Java has one event for both.
+		if inputtracking.Enabled && (e.Key != platform.KeyRune || var3 == 0) {
 			inputtracking.KeyPressed(var3)
 		}
 		return
@@ -409,6 +412,15 @@ var shiftedChar = map[rune]rune{
 }
 
 func charFor(e platform.KeyPress) int {
+	if e.Key == platform.KeyEscape {
+		// Java: AWT getKeyChar() for VK_ESCAPE is the control char 27 — not
+		// CHAR_UNDEFINED — so handleKey's `var3 < 30` zeroes it: Escape pushes
+		// nothing to KeyQueue and records 0 in InputTracking.
+		return 27
+	}
+	if e.Key == platform.KeyOther && e.Rune != 0 {
+		return int(e.Rune) // the character as it was typed
+	}
 	if e.Key != platform.KeyRune {
 		// Java: arg0.getKeyChar() returns KeyEvent.CHAR_UNDEFINED ('￿' = 65535)
 		// for keys with no character (Shift/Alt/Caps/etc). handleKey's `var3 < 30`
@@ -418,6 +430,9 @@ func charFor(e platform.KeyPress) int {
 		return 65535
 	}
 	r := e.Rune
+	if r >= 'A' && r <= 'Z' && e.Mods.Has(platform.ModCtrl) && !e.Mods.Has(platform.ModAlt) {
+		return int(r - 'A' + 1) // Java: getKeyChar() gives a control character, which handleKey drops
+	}
 	shift := e.Mods.Has(platform.ModShift)
 	switch {
 	case r >= 'A' && r <= 'Z':
