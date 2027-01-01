@@ -17,7 +17,7 @@ type glTexture struct {
 
 type glfwBackend struct {
 	win  *glfw.Window
-	w, h int
+	w, h int // the game's size, which is the window's in its own unit
 	prog uint32
 	vbo  uint32 // static unit-quad geometry, uploaded once
 
@@ -39,7 +39,7 @@ type glfwBackend struct {
 // WebGL backend.
 const vertexShaderSrc = `
 attribute vec2 aUnit;    // unit-quad corner (0..1), doubles as UV
-uniform vec2 uScreen;    // viewport size in pixels
+uniform vec2 uScreen;    // the game's size in its pixels
 uniform vec2 uOrigin;    // blit top-left in pixels
 uniform vec2 uSize;      // blit size in pixels
 varying vec2 vUV;
@@ -162,12 +162,14 @@ func (b *glfwBackend) UploadTexture(t Texture, rgba []byte) {
 }
 
 func (b *glfwBackend) BeginFrame() {
+	// Everything is drawn in the game's pixels, and the viewport makes them as
+	// large as there is room for (see view).
 	w, h := b.win.GetFramebufferSize()
-	b.w, b.h = w, h
-	gl.Viewport(0, 0, int32(w), int32(h))
+	v := fit(b.w, b.h, w, h)
+	gl.Viewport(int32(v.x), int32(h-v.y-v.h), int32(v.w), int32(v.h)) // GL counts from the bottom
 	gl.Clear(gl.COLOR_BUFFER_BIT)
 	gl.UseProgram(b.prog)
-	gl.Uniform2f(b.uScreen, float32(w), float32(h))
+	gl.Uniform2f(b.uScreen, float32(b.w), float32(b.h))
 	// (Re)bind the static unit quad + attribute for the frame. Cheap, and keeps
 	// the vertex state valid regardless of intervening GL calls (UploadTexture
 	// only touches texture state). Mirrors the WebGL backend.
@@ -209,17 +211,25 @@ func (b *glfwBackend) Destroy() {
 	glfw.Terminate()
 }
 
+// toGame is the game's pixel at a place of the window, which GLFW gives in the
+// window's own unit and not in the pixels it is drawn with.
+func (b *glfwBackend) toGame(x, y float64) (int, int) {
+	w, h := b.win.GetSize()
+	return fit(b.w, b.h, w, h).toGame(x, y)
+}
+
 func (b *glfwBackend) installCallbacks() {
 	b.win.SetCursorPosCallback(func(_ *glfw.Window, x, y float64) {
-		b.events = append(b.events, MouseMove{X: int(x), Y: int(y)})
+		gx, gy := b.toGame(x, y)
+		b.events = append(b.events, MouseMove{X: gx, Y: gy})
 	})
 	b.win.SetMouseButtonCallback(func(_ *glfw.Window, btn glfw.MouseButton, action glfw.Action, _ glfw.ModifierKey) {
-		x, y := b.win.GetCursorPos()
+		x, y := b.toGame(b.win.GetCursorPos())
 		button := 1
 		if btn == glfw.MouseButtonRight {
 			button = 2
 		}
-		b.events = append(b.events, MouseButton{X: int(x), Y: int(y), Button: button, Pressed: action == glfw.Press})
+		b.events = append(b.events, MouseButton{X: x, Y: y, Button: button, Pressed: action == glfw.Press})
 	})
 	b.win.SetCursorEnterCallback(func(_ *glfw.Window, entered bool) {
 		b.events = append(b.events, MouseCross{Entered: entered})
