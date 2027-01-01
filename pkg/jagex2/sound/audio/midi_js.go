@@ -4,7 +4,9 @@ package audio
 
 import (
 	"bytes"
+	"iter"
 	"log"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"syscall/js"
@@ -196,47 +198,60 @@ func (d *webMidiDriver) playTrack(midData []byte, fade bool, gen uint64) {
 		return
 	}
 	d.cur = s
-	cacheHit := d.cacheKey == string(midData) && len(d.cacheChunks) > 0
 	var cached []js.Value
-	if cacheHit {
+	if d.cacheKey == string(midData) {
 		cached = d.cacheChunks
 	}
 	d.mu.Unlock()
 
-	if cacheHit {
-		d.replayChunks(s, cached, startAt, gen) // re-schedule the cached chunks
+	if len(cached) > 0 {
+		d.feed(s, slices.Values(cached), startAt, gen)
 		return
 	}
 	d.streamRender(s, midData, startAt, gen)
 }
 
-// replayChunks re-schedules an already-rendered track's chunk buffers (a loop
-// re-issue) onto the new stream, gapless from startAt, advancing by each
-// chunk's own frame count. AudioBuffers are immutable and may back any number
-// of source nodes, so the cache holds the same buffers the first play used —
-// no extra copy of the PCM. Yields between chunks (single-threaded wasm) so the
-// game loop keeps drawing; abandons if superseded.
-func (d *webMidiDriver) replayChunks(s *musicStream, chunks []js.Value, startAt float64, gen uint64) {
+// startDelay is how far ahead of the sound that is heard a chunk is scheduled
+// when nothing precedes it. One for this very moment comes too late, and what
+// follows it would overlap with its end.
+const startDelay = 0.05
+
+// feed schedules chunks one after the other without a gap, each as soon as it
+// is there, the first one not before startAt. Their time begins with the first
+// one, because what makes it may take seconds (the SoundFont is loaded for the
+// first track): the browser plays a chunk whose time has passed at once, so that
+// all the late ones would sound together. When chunks come more slowly than they
+// are played, the rest moves back for the same reason. Yields between chunks
+// (single-threaded wasm) so the game loop keeps drawing, and says whether it came
+// to the end: it stops when superseded.
+//
+// AudioBuffers are immutable and may back any number of source nodes, so the
+// cached chunks of a track that is played again are the ones it was played with.
+func (d *webMidiDriver) feed(s *musicStream, chunks iter.Seq[js.Value], startAt float64, gen uint64) bool {
 	at := startAt
-	for _, buf := range chunks {
+	first := true
+	for buf := range chunks {
 		if d.gen.Load() != gen {
-			return // superseded: the new command fades+stops this stream
+			return false // superseded: the new command fades+stops this stream
+		}
+		now := ac.Get("currentTime").Float()
+		if first {
+			at, first = max(at, now+startDelay), false
+		} else if at < now {
+			at = now + startDelay
 		}
 		s.schedule(buf, at)
 		at += float64(buf.Get("length").Int()) / float64(SampleRate)
 		time.Sleep(time.Millisecond)
 	}
+	return d.gen.Load() == gen
 }
 
-// streamRender synthesizes the track chunk by chunk, scheduling each chunk to
-// play seamlessly as it is produced (so playback starts after chunk 0), and
-// caches the chunk buffers themselves for instant loop replay (the cache shares
-// these buffers — there is no second full-track copy). Renders through a small
-// reusable scratch buffer so the Go heap peak stays flat regardless of track
+// streamRender synthesizes the track chunk by chunk and feeds them to s, and
+// caches the chunk buffers for instant loop replay. Renders through a small
+// reusable scratch pair so the Go heap peak stays flat regardless of track
 // length; the rendered PCM lives only in the JS AudioBuffers (Go wasm linear
-// memory never shrinks, so a full-track []float32 would permanently inflate
-// it). Yields between chunks so the game loop keeps drawing. Abandons if
-// superseded.
+// memory never shrinks, so a full-track []float32 would permanently inflate it).
 func (d *webMidiDriver) streamRender(s *musicStream, midData []byte, startAt float64, gen uint64) {
 	sf := d.ensureSoundFont()
 	if sf == nil {
@@ -258,33 +273,27 @@ func (d *webMidiDriver) streamRender(s *musicStream, midData []byte, startAt flo
 	seq.Play(midiFile, false) // no synth-side loop; the game re-issues SetMidi
 
 	frames := renderFrameCount(midiFile.GetLength())
-	// One reusable chunk-sized scratch pair, not two full-track slices. Safe to
-	// reuse because f32ToJSFloat32Array copies the bytes into the JS buffer
-	// before the next Render overwrites the scratch.
-	left := make([]float32, renderChunkFrames)
-	right := make([]float32, renderChunkFrames)
 	chunks := make([]js.Value, 0, (frames+renderChunkFrames-1)/renderChunkFrames)
-	at := startAt
-	for off := 0; off < frames; off += renderChunkFrames {
-		if d.gen.Load() != gen {
-			return // superseded: the new command fades+stops this stream
+	render := func(yield func(js.Value) bool) {
+		// One reusable chunk-sized scratch pair, not two full-track slices.
+		// Safe to reuse because f32ToJSFloat32Array copies the bytes into the
+		// JS buffer before the next Render overwrites the scratch.
+		left := make([]float32, renderChunkFrames)
+		right := make([]float32, renderChunkFrames)
+		for off := 0; off < frames; off += renderChunkFrames {
+			n := min(renderChunkFrames, frames-off)
+			ls, rs := left[:n], right[:n]
+			seq.Render(ls, rs)
+			buf := ac.Call("createBuffer", ChannelCount, n, SampleRate)
+			buf.Call("copyToChannel", f32ToJSFloat32Array(ls), 0)
+			buf.Call("copyToChannel", f32ToJSFloat32Array(rs), 1)
+			chunks = append(chunks, buf)
+			if !yield(buf) {
+				return
+			}
 		}
-		n := renderChunkFrames
-		if off+n > frames {
-			n = frames - off
-		}
-		ls, rs := left[:n], right[:n]
-		seq.Render(ls, rs)
-		buf := ac.Call("createBuffer", ChannelCount, n, SampleRate)
-		buf.Call("copyToChannel", f32ToJSFloat32Array(ls), 0)
-		buf.Call("copyToChannel", f32ToJSFloat32Array(rs), 1)
-		s.schedule(buf, at)
-		chunks = append(chunks, buf)
-		at += float64(n) / float64(SampleRate)
-		time.Sleep(time.Millisecond)
 	}
-
-	if d.gen.Load() != gen {
+	if !d.feed(s, render, startAt, gen) {
 		return
 	}
 	d.mu.Lock()
