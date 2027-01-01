@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/go-gl/glfw/v3.3/glfw"
@@ -39,5 +40,36 @@ func TestKeyDownFromActionRepeatsCountAsDown(t *testing.T) {
 				t.Fatalf("down = %v, want %v", down, tc.wantDown)
 			}
 		})
+	}
+}
+
+// TestKeysWithoutAName: a key that the game has no name for goes down as its
+// character, if it gives one, and comes up with it; one that gives none does
+// both as a key, as Java reports it with the character 65535.
+func TestKeysWithoutAName(t *testing.T) {
+	b := &glfwBackend{maybe: -1}
+	b.key(glfw.KeySlash, 61, glfw.Press, 0)
+	b.char('/')
+	b.key(glfw.KeyCapsLock, 66, glfw.Press, 0)
+	b.key(glfw.KeyComma, 59, glfw.Press, glfw.ModShift)
+	b.char('<')
+	b.key(glfw.KeySlash, 61, glfw.Release, 0)
+	b.key(glfw.KeyComma, 59, glfw.Release, 0)
+	b.key(glfw.KeyCapsLock, 66, glfw.Release, 0)
+	b.key(glfw.KeyA, 38, glfw.Press, 0)
+	b.char('a')
+	b.key(glfw.KeyA, 38, glfw.Release, 0)
+	want := []Event{
+		CharInput{'/'},
+		KeyPress{Key: KeyOther, Down: true},
+		CharInput{'<'},
+		KeyPress{Key: KeyOther, Rune: '/'},
+		KeyPress{Key: KeyOther, Rune: '<'},
+		KeyPress{Key: KeyOther},
+		KeyPress{Key: KeyRune, Rune: 'A', Down: true}, CharInput{'a'},
+		KeyPress{Key: KeyRune, Rune: 'A'},
+	}
+	if !slices.Equal(b.events, want) {
+		t.Errorf("events are\n%#v, want\n%#v", b.events, want)
 	}
 }

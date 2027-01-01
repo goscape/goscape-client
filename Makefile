@@ -38,7 +38,7 @@ APT_PACKAGES = $(shell grep -vE '^[[:space:]]*#|^[[:space:]]*$$' .devcontainer/a
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build run test test-race test-window vet lint fmt check-fmt check-workflows vulncheck ci setup clean wasm wasm-serve web-image
+.PHONY: help build run test test-race test-wasm test-window vet lint fmt check-fmt check-workflows vulncheck ci setup clean wasm wasm-serve web-image
 
 help: ## Display this help
 	@awk 'BEGIN {FS = ":.*##"; printf "\nUsage:\n  make \033[36m<target>\033[0m\n"} /^[a-zA-Z_-]+:.*?##/ { printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
@@ -51,6 +51,9 @@ run: ## Run the client (override args with ARGS="...")
 
 $(BIN): ## Build the client binary into bin/client
 	go build $(GO_FLAGS) -o $(BIN) $(CMD)
+
+# The packages with code of their own for the browser.
+WASM_TEST_PKGS := ./pkg/jagex2/platform ./pkg/jagex2/sound/audio ./pkg/jagex2/client/sign/signlink
 
 # Browser build directory (plain go build output: index.html, main.wasm, wasm_exec.js).
 WASM_OUT := build/web
@@ -80,6 +83,13 @@ test: ## Run unit tests
 
 test-race: ## Run unit tests under the race detector
 	go test $(GO_FLAGS) -race ./...
+
+# The tests of what only the browser build has, under node, which stands in for
+# the browser. They get an environment of their own: what Go's wasm_exec.js hands
+# on has to be small.
+test-wasm: ## Run the tests of the browser build, under node
+	GOOS=js GOARCH=wasm go test $(GO_FLAGS) \
+		-exec "env -i PATH=$$PATH TMPDIR=$${TMPDIR:-/tmp} $$(go env GOROOT)/lib/wasm/go_js_wasm_exec" $(WASM_TEST_PKGS)
 
 # The tests that open a window, on a virtual screen that exists for them alone.
 # They need xvfb-run and a software OpenGL (.devcontainer/apt-packages.txt).
@@ -135,7 +145,7 @@ GOVULNCHECK_VERSION := v1.11.0
 vulncheck: ## Scan for known vulnerabilities the code can reach (needs the network)
 	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
-ci: check-fmt check-workflows vet test-race test-window lint ## Run the full CI gate (fmt check, workflow pins, vet, race and window tests, lint)
+ci: check-fmt check-workflows vet test-race test-wasm test-window lint ## Run the full CI gate (fmt check, workflow pins, vet, tests, lint)
 
 setup: ## Install Linux system build dependencies (Debian/Ubuntu; uses sudo)
 	sudo apt-get update
