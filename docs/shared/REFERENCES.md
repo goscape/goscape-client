@@ -14,15 +14,21 @@ Local working-copy paths are machine-specific and live in `CLAUDE.local.md`
 | Repo | Role | URL | Branch | Pinned commit |
 |---|---|---|---|---|
 | Client-Java | **primary** — authoritative translation source; every Go change maps to a Java function | https://github.com/LostCityRS/Client-Java | `225-clean` | `cc3781de9e45265c52711dca850cd154f03c3a2c` |
-| Client-TS | secondary translation cross-check + reference for browser/wasm features (dev mode, IndexedDB, Web Audio) | https://github.com/LostCityRS/Client-TS | `225` | `8e0fca6d1b01cee8e1f23603ddc78cf009a6ce38` |
+| Client-TS | secondary translation cross-check + reference for browser/wasm features (dev mode, IndexedDB, Web Audio) | https://github.com/LostCityRS/Client-TS | `225` | `962fb3ec267b9c2552d92f7fb8d4062976c759bf` |
 | Engine | engine reference | https://github.com/LostCityRS/Engine | `main` | `5b5584280d910511ac5635e1025b9fd2912a8264` |
-| Engine-TS | engine reference (TypeScript) | https://github.com/LostCityRS/Engine-TS | `225` | `e1dea19f256c7ff1a89d47024c811c755ad2184d` |
-| Content | game content reference | https://github.com/LostCityRS/Content | `225` | `9901aa27b60198afac49012f45f32e4eb4d5c012` |
+| Engine-TS | engine reference (TypeScript) | https://github.com/LostCityRS/Engine-TS | `225` | `b6191b0c30f02311fcb349d46b4885ca2b8d95e4` |
+| Content | game content reference | https://github.com/LostCityRS/Content | `225` | `96e0bf579393f77917c42ebc1a64374d8f237ebe` |
 | Server | protocol cross-check (reference only — no code reuse) | https://github.com/LostCityRS/Server | `main` | `326bb4a3b24fbf7a1bf503ec598a4c2cab118ee1` |
 
 (Commits captured 2026-05-23. `Engine` / `Server` track moving `main` branches —
 the pinned commit is what the rev-225 port corresponds to, regardless of where
-those branches have since moved.)
+those branches have since moved.
+`Engine` was rewritten on GitHub and no longer has the commit above.)
+
+**Re-pinned 2027-01-02**: Client-TS `8e0fca6d` → `962fb3ec`. The volume of sounds is
+set up before the first one, and a round of clean-up brings its code in line with
+the later branches. Nothing to port: the Java has not moved, and the Go follows it. Engine-TS
+`e1dea19f` → `b6191b0c` and Content `9901aa27` → `96e0bf57`.
 
 The Client-Java repository no longer has the commit that rev-225 was translated
 from, nor its branch `225-clean`: its branch `225` is the first commit,
@@ -34,14 +40,21 @@ port against it; from GitHub it cannot be had any more.
 | Repo | Role | URL | Branch | Pinned commit |
 |---|---|---|---|---|
 | Client-Java | **primary** — authoritative translation source; every Go change maps to a Java function | https://github.com/LostCityRS/Client-Java | `244` | `01f1608842acb12901f7e4f3df25553f641cc86e` |
-| Client-TS | secondary translation cross-check + reference for browser/wasm features (dev mode, IndexedDB, Web Audio) | https://github.com/LostCityRS/Client-TS | `244` | `1cfb57bff1a4a5dc9ca36cdbe76a302fed4fa532` |
-| Engine-TS | engine reference (TypeScript) | https://github.com/LostCityRS/Engine-TS | `244` | `9aadcec4e9560b810b5e5eee31aadc67f3b206cd` |
-| Content | game content reference | https://github.com/LostCityRS/Content | `244` | `e5d0282e03b383efd3b2a81e63090e703ffb5399` |
+| Client-TS | secondary translation cross-check + reference for browser/wasm features (dev mode, IndexedDB, Web Audio) | https://github.com/LostCityRS/Client-TS | `244` | `1bf8a2b823a1e47bf286445eb1aa398b0181774c` |
+| Engine-TS | engine reference (TypeScript) | https://github.com/LostCityRS/Engine-TS | `244` | `5514f75457b774109b8b627859b86606ce1f8820` |
+| Content | game content reference | https://github.com/LostCityRS/Content | `244` | `ac563634fe53d0670f9baee704659f02701345cd` |
 
 (Commits captured 2026-06-02. Go branch `rev-244` is cut from `rev-225`.
 Engine (Java) and Server — pinned at `main` for rev-225 — were **not** supplied
 for rev-244; record them here if/when a 244-specific need arises, otherwise the
 rev-225 pins remain the last-known reference.)
+
+**Re-pinned 2027-01-02**: Client-TS `1cfb57bf` → `1bf8a2b8`. Two corner cases of
+OnDemand, the volume of sounds is set up before the first one, and a round of
+clean-up brings its code in line with the later branches. Nothing to port: the Java has not moved,
+and the Go follows it. Engine-TS `9aadcec4` → `5514f754` and Content `e5d0282e` →
+`ac563634`: the game files that a client is sent are byte for byte those the
+recorded values of the tests were made over.
 
 > **⚠ Deob-lineage divergence — read before treating the diff as the work list.**
 > The `244` branch is a *different deobfuscation lineage* from `225-clean`, not a
@@ -76,15 +89,22 @@ rev-225 pins remain the last-known reference.)
 | Repo | Role | URL | Branch | Pinned commit |
 |---|---|---|---|---|
 | Client-Java | **primary** — authoritative translation source; every Go change maps to a Java function | https://github.com/LostCityRS/Client-Java | `245.2` | `176a85f7b423111c878a476e1ead048745e377c0` |
-| Client-TS | secondary translation cross-check + reference for browser/wasm features (dev mode, IndexedDB, Web Audio) | https://github.com/LostCityRS/Client-TS | `245.2` | `bd29ce0127e1810a0b5bba43bc143461ce0ee4a1` |
-| Engine-TS | engine reference (TypeScript) + smoke-test server | https://github.com/LostCityRS/Engine-TS | `245.2` | `3c16994ca4ba51b4e04f88316c1f7395b0c4bb8a` |
-| Content | game content reference | https://github.com/LostCityRS/Content | `245.2` | `cbcfe6706ef9f4093e5b8e4c9cfee93577346993` |
+| Client-TS | secondary translation cross-check + reference for browser/wasm features (dev mode, IndexedDB, Web Audio) | https://github.com/LostCityRS/Client-TS | `245.2` | `01e41f2b63a0fefead7a10ce08e0ed568a22b965` |
+| Engine-TS | engine reference (TypeScript) + smoke-test server | https://github.com/LostCityRS/Engine-TS | `245.2` | `3838c452bf2ebacd77ca727202a022276589590e` |
+| Content | game content reference | https://github.com/LostCityRS/Content | `245.2` | `17f3561e3f0de2eef5f34ff7f053e55d50664f07` |
 
 (Commits captured 2026-06-04. Go branch `rev-245.2` is cut from `rev-244`.
 `clientversion = 245`; the branch is named `245.2` upstream and the Go branch
 matches it. As with rev-244, the Client-Java working tree sits on a
 `245.2-GOSCAPE` branch that may accumulate local edits — **always read
 references via `git show 176a85f:…`**, never the working tree.)
+
+**Re-pinned 2027-01-02**: Client-TS `bd29ce01` → `01e41f2b`. Two corner cases of
+OnDemand, the volume of sounds is set up before the first one, and a round of
+clean-up brings its code in line with the later branches. Nothing to port: the Java has not moved,
+and the Go follows it. Engine-TS `3c16994c` → `3838c452` and Content `cbcfe670` →
+`17f3561e`: the game files that a client is sent are byte for byte those the
+recorded values of the tests were made over.
 
 > **Lineage note — same convention, fresh deob with a cleanup pass.** The
 > `245.2` branch is a *new* 13-commit deob (`feat: Initial deob`…) with **no
@@ -118,9 +138,9 @@ references via `git show 176a85f:…`**, never the working tree.)
 | Repo | Role | URL | Branch | Pinned commit |
 |---|---|---|---|---|
 | Client-Java | **primary** — authoritative translation source; every Go change maps to a Java function | https://github.com/LostCityRS/Client-Java | `254` | `2e629784c3dcb671ee3aab134f9cb91d614d8094` |
-| Client-TS | secondary translation cross-check + reference for browser/wasm features (dev mode, IndexedDB, Web Audio) | https://github.com/LostCityRS/Client-TS | `254` | `d340fc258c8d3becb1b7680793415621b40064e2` |
-| Engine-TS | engine reference (TypeScript) + smoke-test server | https://github.com/LostCityRS/Engine-TS | `254` | `2e3bcf4392200e84dd15ce67008c5d41fa4537aa` |
-| Content | game content reference | https://github.com/LostCityRS/Content | `254` | `caee3f2eb3eb3df60126e2be88c436dc2dc98e43` |
+| Client-TS | secondary translation cross-check + reference for browser/wasm features (dev mode, IndexedDB, Web Audio) | https://github.com/LostCityRS/Client-TS | `254` | `df9d47f3e31448113dd621d42ac5a3ce56643749` |
+| Engine-TS | engine reference (TypeScript) + smoke-test server | https://github.com/LostCityRS/Engine-TS | `254` | `078a6c8b622206e146fca1f1dcfac899e8b147b6` |
+| Content | game content reference | https://github.com/LostCityRS/Content | `254` | `abeed6f953c486d489067dc3ba3e31f1ab27cb45` |
 
 (Commits captured 2026-06-04; Engine-TS pin advanced 2026-06-10 — a
 fast-forward of branch `254` from `43e02957f355` to `2e3bcf439220`, with
@@ -129,6 +149,13 @@ test ran against the prior pin. Go branch `rev-254` is cut from `rev-245.2`
 @ `05a7659`. All four local repos sit on `254-GOSCAPE` working branches —
 verified `254 ≡ 254-GOSCAPE` at capture time, but **always read references
 via `git show 2e62978:…`**, never the working tree.)
+
+**Re-pinned 2027-01-02**: Client-TS `d340fc25` → `df9d47f3`. Two corner cases of
+OnDemand, the volume of sounds is set up before the first one, and a round of
+clean-up brings its code in line with the later branches. Nothing to port: the Java has not moved,
+and the Go follows it. Engine-TS `2e3bcf43` → `078a6c8b` and Content `caee3f2e` →
+`abeed6f9`: the game files that a client is sent are byte for byte those the
+recorded values of the tests were made over.
 
 > **Lineage note — fresh deob, webclient-research names, argN regression.**
 > `254` shares no git history with `245.2`. Same `jagex2/` layout, but with
@@ -153,15 +180,23 @@ via `git show 2e62978:…`**, never the working tree.)
 | Repo | Role | URL | Branch | Pinned commit |
 |---|---|---|---|---|
 | Client-Java | **primary** — authoritative translation source; every Go change maps to a Java function | https://github.com/LostCityRS/Client-Java | `274` | `32f30626156783de9f142306eb73a2243909dacf` |
-| Client-TS | secondary translation cross-check + reference for browser/wasm features (dev mode, IndexedDB, Web Audio) | https://github.com/LostCityRS/Client-TS | `274` | `b67894260fb06ae6162ed3a8adab506abcd7faa9` |
-| Engine-TS | engine reference (TypeScript) + smoke-test server | https://github.com/LostCityRS/Engine-TS | `274` | `4c0d036f940c8c7e11b0ed714dcf40c88f9de200` |
-| Content | game content reference | https://github.com/LostCityRS/Content | `274` | `85d62c8bdb9005cc02a784a31337c7df052d6469` |
+| Client-TS | secondary translation cross-check + reference for browser/wasm features (dev mode, IndexedDB, Web Audio) | https://github.com/LostCityRS/Client-TS | `274` | `f48e48d492f298f04e62b3234b62f5af48f35a2d` |
+| Engine-TS | engine reference (TypeScript) + smoke-test server | https://github.com/LostCityRS/Engine-TS | `274` | `23a77b952bcb174c50ece08bdbbb834f1555e467` |
+| Content | game content reference | https://github.com/LostCityRS/Content | `274` | `3df1439d3b7e5097b6c6ae793a76b9411af5c155` |
 
 (Commits captured 2026-06-05. Go branch `rev-274` is cut from `rev-254` @
 `a94d3fc`. All four local repos sit on `274-GOSCAPE` working branches —
 verified `274 ≡ 274-GOSCAPE` (0/0 ahead-behind) at capture time, but
 **always read references via `git show 32f3062:…`**, never the working
 tree. Client-Java `274` has been quiet since 2026-03-20.)
+
+**Re-pinned 2027-01-02**: Client-TS `b6789426` → `f48e48d4`: fixes of the map
+viewer, of its stream and of OnDemand in the browser, a round of clean-up, and the
+head of the creature in the chat box for a player who was turned into one. The Java
+has that from 289 on and not in 274, so neither has the Go. Nothing to port: the
+Java has not moved, and the Go follows it. Engine-TS `4c0d036f` → `23a77b95` and
+Content `85d62c8b` → `3df1439d`: the game files that a client is sent are byte for
+byte those the recorded values of the tests were made over.
 
 > **Lineage note — fresh deob, disjoint history (third occurrence).** `274`
 > shares no git history with `254` ("Regenerated deob" in its log); the raw
@@ -189,12 +224,18 @@ tree. Client-Java `274` has been quiet since 2026-03-20.)
 | Repo | Role | URL | Branch | Pinned commit |
 |---|---|---|---|---|
 | Client-Java | **primary** — authoritative translation source; every Go change maps to a Java function | https://github.com/LostCityRS/Client-Java | `289` | `6834c7255f559db5f1702b8b0e5e7286a7d61244` |
-| Client-TS | secondary translation cross-check, and the source of the icon references (`tools/iconref`) | https://github.com/LostCityRS/Client-TS | `289` | `5368ee96217eedcd37f9ad645826ec24a007dc0d` |
-| Engine-TS | engine reference (TypeScript); the cache the tests run over is the one it packs | https://github.com/LostCityRS/Engine-TS | `289` | `d27dc32057ef024149732132639e6db28ee86f2c` |
-| Content | game content reference | https://github.com/LostCityRS/Content | `289` | `a922d4220611f13384058fed2843c512cd06cca1` |
+| Client-TS | secondary translation cross-check, and the source of the icon references (`tools/iconref`) | https://github.com/LostCityRS/Client-TS | `289` | `bd14371aa9cf14050499382cf636a3a7f38a5ad7` |
+| Engine-TS | engine reference (TypeScript); the cache the tests run over is the one it packs | https://github.com/LostCityRS/Engine-TS | `289` | `5ff1ee8e5cdee80c5ddd21a0a28a8b75e214bec4` |
+| Content | game content reference | https://github.com/LostCityRS/Content | `289` | `8b055829b5e3c4356e35a8f50fed11d921595c8a` |
 
 (Commits captured 2026-12-25. Go branch `rev-289` is cut from `rev-274` @
 `5d7750a`.)
+
+**Re-pinned 2027-01-02**: Client-TS `5368ee96` → `bd14371a`, which only changes its
+workflows. Nothing to port: the Java has not moved, and the Go follows it. Engine-TS
+`d27dc320` → `5ff1ee8e` and Content `a922d422` → `8b055829`: the game files that a
+client is sent are byte for byte those the recorded values of the tests were made
+over.
 
 > **Lineage note — a first deob, disjoint history (fourth occurrence), but the
 > TypeScript diff is a work list.** Client-Java `289` is one commit, "Initial
@@ -218,12 +259,18 @@ tree. Client-Java `274` has been quiet since 2026-03-20.)
 | Repo | Role | URL | Branch | Pinned commit |
 |---|---|---|---|---|
 | Client-Java | **primary** — authoritative translation source; every Go change maps to a Java function | https://github.com/LostCityRS/Client-Java | `291` | `5f3450abc438eecf1f6ad4ffb1afbf20ce07365f` |
-| Client-TS | secondary translation cross-check, and the source of the icon references (`tools/iconref`) | https://github.com/LostCityRS/Client-TS | `291` | `635441bd2e2463356b00b080e3d579faccd97941` |
-| Engine-TS | engine reference (TypeScript); the cache the tests run over is the one it packs | https://github.com/LostCityRS/Engine-TS | `291` | `4da090dee43e92c4b64ee9f36f864456228381b6` |
-| Content | game content reference | https://github.com/LostCityRS/Content | `291` | `53addb8621847fc68172a150aa5b2266c1f78f04` |
+| Client-TS | secondary translation cross-check, and the source of the icon references (`tools/iconref`) | https://github.com/LostCityRS/Client-TS | `291` | `a5bee475d4be4abd4b87397e03436321ebb9ea6b` |
+| Engine-TS | engine reference (TypeScript); the cache the tests run over is the one it packs | https://github.com/LostCityRS/Engine-TS | `291` | `e7dcb1f921b414898e3c5bc790c9df349e26c643` |
+| Content | game content reference | https://github.com/LostCityRS/Content | `291` | `0547baf42f3472d56c13c777847a35158ed2e019` |
 
 (Commits captured 2026-12-29. Go branch `rev-291` is cut from `rev-289` @
 `0c3283d`.)
+
+**Re-pinned 2027-01-02**: Client-TS `635441bd` → `a5bee475`, which only changes its
+workflows. Nothing to port: the Java has not moved, and the Go follows it. Engine-TS
+`4da090de` → `e7dcb1f9` and Content `53addb86` → `0547baf4`: the game files that a
+client is sent are byte for byte those the recorded values of the tests were made
+over.
 
 > **Lineage note — a cleaned-up deob, disjoint history (fifth occurrence).**
 > Client-Java `291` is one commit. Its fields and methods have names again,
